@@ -105,7 +105,8 @@
         }
       ],
       "expo-localization",
-      "expo-sharing"
+      "expo-sharing",
+      "@sentry/react-native"
     ]
   }
 }

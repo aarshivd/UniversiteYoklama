@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.DTOs;
 using UniversiteYoklamaAPI.Models;
@@ -232,7 +232,7 @@ namespace UniversiteYoklamaAPI.Services
 
         public async Task<AdminDepartmentDashboardDto> GetAdminDepartmentDashboardAsync(int userId, int departmentId, int? semesterId = null)
         {
-            return await _cache.GetOrCreateAsync($"AdminDepartmentDashboard_{departmentId}_{userId}", async entry =>
+            return await _cache.GetOrCreateAsync($"AdminDepartmentDashboard_{departmentId}_{userId}_{semesterId}", async entry =>
             {
                 entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5);
 
@@ -255,7 +255,7 @@ namespace UniversiteYoklamaAPI.Services
 
             var department = await _context.Departments
                 .Include(d => d.Users)
-                .Include(d => d.Courses)
+                .Include(d => d.Courses.Where(c => c.IsActive && (semesterId.HasValue ? c.SemesterId == semesterId.Value : c.Semester!.IsCurrent)))
                 .Include(d => d.Classrooms)
                 .FirstOrDefaultAsync(d => d.Id == departmentId);
 
@@ -351,7 +351,7 @@ namespace UniversiteYoklamaAPI.Services
 
         public async Task<TeacherDashboardDto> GetTeacherDashboardAsync(int teacherId, int? semesterId = null)
         {
-            return await _cache.GetOrCreateAsync($"TeacherDashboard_{teacherId}", async entry =>
+            return await _cache.GetOrCreateAsync($"TeacherDashboard_{teacherId}_{semesterId}", async entry =>
             {
                 entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5);
 
@@ -386,7 +386,7 @@ namespace UniversiteYoklamaAPI.Services
                 .Include(c => c.SingleSessions)
                     .ThenInclude(ss => ss.Classroom)
                 .Include(c => c.ExamSessions.Where(es => es.IsActive))
-                .Where(c => c.TeacherId == teacherId && c.IsActive)
+                .Where(c => c.TeacherId == teacherId && c.IsActive && (semesterId.HasValue ? c.SemesterId == semesterId.Value : c.Semester!.IsCurrent))
                 .ToListAsync();
 
             var totalCourses = courses.Count;
@@ -886,7 +886,7 @@ namespace UniversiteYoklamaAPI.Services
 
         public async Task<StudentDashboardDto> GetStudentDashboardAsync(int studentId, int? semesterId = null)
         {
-            return await _cache.GetOrCreateAsync($"StudentDashboard_{studentId}", async entry =>
+            return await _cache.GetOrCreateAsync($"StudentDashboard_{studentId}_{semesterId}", async entry =>
             {
                 entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5);
 
@@ -923,7 +923,7 @@ namespace UniversiteYoklamaAPI.Services
                         .ThenInclude(ss => ss.Classroom)
                 .Include(sc => sc.Course)
                     .ThenInclude(c => c.ExamSessions.Where(es => es.IsActive))
-                .Where(sc => sc.StudentId == studentId && sc.IsActive)
+                .Where(sc => sc.StudentId == studentId && sc.IsActive && sc.Course != null && sc.Course.IsActive && (semesterId.HasValue ? sc.Course.SemesterId == semesterId.Value : sc.Course.Semester!.IsCurrent))
                 .ToListAsync();
 
             var courses = enrollments.Select(e => e.Course).ToList();

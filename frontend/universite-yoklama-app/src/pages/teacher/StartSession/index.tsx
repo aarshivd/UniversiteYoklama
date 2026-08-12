@@ -1,6 +1,7 @@
 import { getNow } from '@/utils/timeUtils';
 'use client';
 
+import { SemesterSelector } from '@/components/molecules/SemesterSelector';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
@@ -19,7 +20,7 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import { useFeatureFlags } from '@/contexts/FeatureFlagsContext';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
-import { useCurrentSemester } from '@/hooks/useSemesters';
+import { useSelectedSemester } from '@/hooks/useSemesters';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
@@ -30,6 +31,7 @@ import { attendanceApi } from '@/services/api/attendanceApi';
 import { examApi } from '@/services/api/examApi';
 import { cn } from '@/utils/cn';
 import { getLocalDateString } from '@/utils/date';
+import { formatTime } from '@/utils/formatters';
 import type { UpcomingSession } from '@/types/attendance.types';
 import type { ExamSession } from '@/types/exam.types';
 import { EXAM_TYPE_LABELS } from '@/types/exam.types';
@@ -53,7 +55,7 @@ export default function StartSession() {
   const [selectedTemplateIds, setSelectedTemplateIds] = useState<Set<number>>(new Set());
   const [blockModalOpen, setBlockModalOpen] = useState(false);
 
-  const { currentSemester } = useCurrentSemester();
+  const { selectedSemesterId, setSelectedSemesterId, isLoading: isLoadingSemesters } = useSelectedSemester();
 
   const {
     data: sessions = [],
@@ -61,16 +63,16 @@ export default function StartSession() {
     error,
     refetch,
   } = useQuery({
-    queryKey: ['upcoming-sessions'],
-    queryFn: () => attendanceApi.getUpcomingSessions(),
+    queryKey: ['upcoming-sessions', selectedSemesterId],
+    queryFn: () => attendanceApi.getUpcomingSessions(selectedSemesterId ?? undefined),
     enabled: !!user?.id,
     staleTime: 5 * 60_000,
   });
 
   const { data: allExams = [] } = useQuery({
-    queryKey: ['teacher-exams', currentSemester?.id],
-    queryFn: () => examApi.getExams(currentSemester!.id),
-    enabled: !!currentSemester?.id && !!user?.id,
+    queryKey: ['teacher-exams', selectedSemesterId],
+    queryFn: () => examApi.getExams(selectedSemesterId!),
+    enabled: !!selectedSemesterId && !!user?.id,
     staleTime: 5 * 60_000,
   });
 
@@ -259,9 +261,17 @@ export default function StartSession() {
         variants={containerVariants}
         initial="hidden"
         animate="visible"
-        className="space-y-6"
+        className="max-w-4xl mx-auto space-y-6"
       >
-        {}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <h1 className="text-2xl font-bold text-mtu-navy-900 dark:text-white">Yoklama Başlat</h1>
+          <SemesterSelector
+            value={selectedSemesterId}
+            onChange={setSelectedSemesterId}
+            disabled={isLoadingSemesters || isLoading}
+          />
+        </div>
+
         <motion.header variants={itemVariants} className="flex items-center gap-3 sm:gap-4">
           <button
             type="button"
@@ -384,8 +394,8 @@ export default function StartSession() {
                       classroomName: exam.classroomName,
                       buildingName: exam.buildingName,
                       sessionType: 'Theoretical' as const,
-                      startTime: exam.startTime,
-                      endTime: exam.endTime,
+                      startTime: formatTime(exam.startDateTime),
+                      endTime: formatTime(exam.endDateTime),
                       durationMinutes: exam.durationMinutes,
                       tolerance: 0,
                       canStart: false,
@@ -455,8 +465,8 @@ export default function StartSession() {
           classroomName: examDurationModal.classroomName,
           buildingName: examDurationModal.buildingName,
           sessionType: 'Theoretical' as const,
-          startTime: examDurationModal.startTime,
-          endTime: examDurationModal.endTime,
+          startTime: formatTime(examDurationModal.startDateTime),
+          endTime: formatTime(examDurationModal.endDateTime),
           durationMinutes: examDurationModal.durationMinutes,
           tolerance: 0,
           canStart: true,
@@ -525,6 +535,7 @@ interface SessionCardProps {
 }
 
 function SessionCard({ session, index, onStart, reducedMotion, selectable, selected, disabledReason, onToggle }: SessionCardProps) {
+  const navigate = useNavigate();
   const minutesText =
     session.isFinalized
       ? 'Sonuçlandırıldı'
@@ -655,6 +666,14 @@ function SessionCard({ session, index, onStart, reducedMotion, selectable, selec
                 </span>
                 {disabledReason ?? (selected ? 'Seçildi' : 'Seç')}
               </button>
+            ) : session.hasActiveSession ? (
+              <Button
+                variant="turquoise"
+                size="sm"
+                onClick={() => navigate(`/teacher/session/${session.activeSessionId}`)}
+              >
+                Devam Et
+              </Button>
             ) : session.canStart && !reducedMotion ? (
               <motion.div
                 animate={{ scale: [1, 1.04, 1] }}
@@ -793,7 +812,7 @@ function ExamSessionCard({ exam, index, onStart, reducedMotion }: ExamSessionCar
                     <Clock className="w-3.5 h-3.5 text-mtu-gold-600 dark:text-mtu-gold-400" aria-hidden="true" />
                   </span>
                   <span className="text-mtu-gray-600 dark:text-mtu-gray-400">
-                    {exam.startTime} - {exam.endTime}
+                    {formatTime(exam.startDateTime)} - {formatTime(exam.endDateTime)}
                   </span>
                 </span>
                 {exam.classroomName && (

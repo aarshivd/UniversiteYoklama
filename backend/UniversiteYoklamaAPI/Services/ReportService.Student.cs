@@ -191,7 +191,10 @@ namespace UniversiteYoklamaAPI.Services
             var studentCoursesQuery = _context.StudentCourses
                 .Include(sc => sc.Course)
                     .ThenInclude(c => c.Teacher)
-                .Where(sc => sc.StudentId == studentId && sc.IsActive);
+                .Include(sc => sc.Course)
+                    .ThenInclude(c => c.Semester)
+                .Where(sc => sc.StudentId == studentId && sc.IsActive && sc.Course != null && sc.Course.IsActive &&
+                            (filter != null && filter.SemesterId.HasValue ? sc.Course.SemesterId == filter.SemesterId.Value : sc.Course.Semester!.IsCurrent));
 
             if (departmentId.HasValue)
             {

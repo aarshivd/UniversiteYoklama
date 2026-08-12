@@ -178,6 +178,7 @@ export default function CreateExamModal({
         classroomId: data.classroomId,
         startDateTime,
         endDateTime,
+        semesterId,
       });
       if (conflict.hasConflict) {
         setConflictMessages(conflict.conflictMessages);

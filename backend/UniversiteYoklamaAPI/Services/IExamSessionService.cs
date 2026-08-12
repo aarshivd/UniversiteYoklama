@@ -16,7 +16,10 @@ namespace UniversiteYoklamaAPI.Services
 
         Task DeleteExamSessionAsync(int id);
 
-        Task<ConflictCheckResult> CheckExamConflictAsync(int? teacherId, int classroomId, DateTime startDateTime, DateTime endDateTime, int? excludeId);
+        Task<ConflictCheckResult> CheckExamConflictAsync(
+            int? teacherId, int classroomId,
+            DateTime startDateTime, DateTime endDateTime,
+            int targetSemesterId, int? excludeId);
 
         Task<List<CourseExamStatusDto>> GetCourseExamStatusesAsync(int semesterId, int? departmentId);
 

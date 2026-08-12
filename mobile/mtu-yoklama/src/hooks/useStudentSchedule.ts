@@ -30,22 +30,20 @@ export function useStudentWeeklySchedule(weekOffset = 0) {
   const query = useQuery({
     queryKey: ['student-schedule', user?.id, weekOffset],
     queryFn: () =>
-      weekOffset === 0
-        ? teacherScheduleApi.getWeeklySchedule()
-        : teacherScheduleApi.getExpandedSchedule({ startDate, endDate }).then((sessions) => ({
-            weekStartDate: startDate,
-            weekEndDate: endDate,
-            days: Array.from({ length: 7 }, (_, i) => {
-              const backendDow = (i + 1) % 7; // 0→1=Pzt, 5→6=Cmt, 6→0=Paz
-              return {
-                dayOfWeek: backendDow,
-                dateLabel: new Date(
-                  new Date(startDate).getTime() + i * 86400_000,
-                ).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }),
-                sessions: sessions.filter((s) => s.dayOfWeek === backendDow),
-              };
-            }),
-          })),
+      teacherScheduleApi.getExpandedSchedule({ startDate, endDate }).then((sessions) => ({
+        weekStartDate: startDate,
+        weekEndDate: endDate,
+        days: Array.from({ length: 7 }, (_, i) => {
+          const backendDow = (i + 1) % 7; // 0→1=Pzt, 5→6=Cmt, 6→0=Paz
+          return {
+            dayOfWeek: backendDow,
+            dateLabel: new Date(
+              new Date(startDate).getTime() + i * 86400_000,
+            ).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }),
+            sessions: sessions.filter((s) => new Date(s.startDateTime).getDay() === backendDow),
+          };
+        }),
+      })),
     enabled: !!user?.id && user.userType === 'Student',
     staleTime: 60_000,
   });

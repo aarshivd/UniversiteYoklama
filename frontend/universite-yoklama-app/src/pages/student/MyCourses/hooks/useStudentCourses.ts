@@ -2,9 +2,9 @@ import { getNow } from '@/utils/timeUtils';
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { coursesApi, examApi } from '@/services/api';
-import { useCurrentSemester } from '@/hooks/useSemesters';
 import { handleApiError } from '@/utils/errorHandler';
 import { getExamWeekInfo, type ExamWeekInfo } from '@/utils/examWeek';
+import type { Semester } from '@/types/semester.types';
 import { EXAM_TYPE_LABELS } from '@/types/exam.types';
 import type { ExamSession } from '@/types/exam.types';
 import type { StudentCourse, StudentCalendarSession } from '../types';
@@ -30,8 +30,7 @@ function getDayShortName(dayOfWeek: number): string {
   return days[dayOfWeek] || '';
 }
 
-export function useStudentCourses(studentId: number | undefined): UseStudentCoursesResult {
-  const { currentSemester } = useCurrentSemester();
+export function useStudentCourses(studentId: number | undefined, selectedSemesterId: number | null, selectedSemester: Semester | null): UseStudentCoursesResult {
 
   const {
     data: rawCourses = [],
@@ -39,8 +38,8 @@ export function useStudentCourses(studentId: number | undefined): UseStudentCour
     error: coursesError,
     refetch: refetchCourses,
   } = useQuery({
-    queryKey: ['student-courses', studentId, currentSemester?.id],
-    queryFn: () => coursesApi.getByStudent(studentId!, currentSemester?.id),
+    queryKey: ['student-courses', studentId, selectedSemesterId],
+    queryFn: () => coursesApi.getByStudent(studentId!, selectedSemesterId ?? undefined),
     enabled: !!studentId,
     staleTime: 30000,
   });
@@ -49,9 +48,9 @@ export function useStudentCourses(studentId: number | undefined): UseStudentCour
     data: allExams = [],
     isLoading: examsLoading,
   } = useQuery({
-    queryKey: ['student-exams', currentSemester?.id],
-    queryFn: () => examApi.getExams(currentSemester!.id),
-    enabled: !!currentSemester?.id,
+    queryKey: ['student-exams', selectedSemesterId],
+    queryFn: () => examApi.getExams(selectedSemesterId!),
+    enabled: !!selectedSemesterId,
     staleTime: 30000,
   });
 
@@ -176,8 +175,8 @@ export function useStudentCourses(studentId: number | undefined): UseStudentCour
   }, [exams]);
 
   const examWeekInfo = useMemo<ExamWeekInfo>(() => {
-    return getExamWeekInfo(getNow(), currentSemester);
-  }, [currentSemester]);
+    return getExamWeekInfo(getNow(), selectedSemester);
+  }, [selectedSemester]);
 
   const error = coursesError
     ? (handleApiError(coursesError, { showToast: false }) || 'Dersler yüklenemedi')

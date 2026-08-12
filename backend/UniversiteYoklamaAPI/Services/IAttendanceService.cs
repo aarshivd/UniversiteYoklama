@@ -9,7 +9,7 @@ namespace UniversiteYoklamaAPI.Services
         Task<AttendanceRecordDto> SubmitAttendanceAsync(SubmitAttendanceDto submitDto, int studentId, HttpContext? httpContext = null);
         Task<List<AttendanceSessionDto>> GetTeacherActiveSessionsAsync(int teacherId);
         Task<List<StudentAttendanceDto>> GetStudentAttendanceHistoryAsync(int studentId, int courseId);
-        Task<List<AttendanceSessionDto>> GetTeacherCoursesWithStatusAsync(int teacherId);
+        Task<List<AttendanceSessionDto>> GetTeacherCoursesWithStatusAsync(int teacherId, int? semesterId = null);
         Task<bool> EndAttendanceSessionAsync(int sessionId, int teacherId);
         Task<List<AttendanceRecordDto>> GetStudentUnexcusedAttendanceRecordsAsync(int studentId);
         string GenerateAttendanceCode();
@@ -17,7 +17,7 @@ namespace UniversiteYoklamaAPI.Services
 
         Task<AttendanceSessionDto> RefreshQRCodeAsync(int sessionId, int teacherId);
 
-        Task<List<UpcomingSessionDto>> GetUpcomingSessionsAsync(int teacherId);
+        Task<List<UpcomingSessionDto>> GetUpcomingSessionsAsync(int userId, string userRole, int? semesterId = null);
 
         Task<AttendanceSessionDto> StartAttendanceFromTemplateAsync(int sessionTemplateId, int teacherId, int durationMinutes);
 

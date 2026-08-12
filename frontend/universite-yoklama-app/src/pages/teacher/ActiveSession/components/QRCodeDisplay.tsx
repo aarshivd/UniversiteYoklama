@@ -41,9 +41,9 @@ export default function QRCodeDisplay({
       if (!canvasRef.current || !qrCodeData) return;
 
       try {
-        const QRCode = (await getQRLib()).default;
+        const QRCode = (await getQRLib() as any).default || await getQRLib();
         await QRCode.toCanvas(canvasRef.current, qrCodeData, {
-          width: 320,
+          width: 420,
           margin: 1,
           errorCorrectionLevel: 'H',
           color: {
@@ -106,14 +106,14 @@ export default function QRCodeDisplay({
     >
       {}
       <div
-        className="relative p-3 sm:p-6 bg-white rounded-2xl shadow-lg w-full max-w-[min(420px,80vw)] sm:max-w-none"
+        className="relative p-3 sm:p-6 bg-white rounded-2xl shadow-lg w-full max-w-[420px] mx-auto"
         aria-label={t('attendance.qrCodeAria', { code: sessionCode })}
       >
         <canvas
           ref={canvasRef}
           width={420}
           height={420}
-          className="block w-full h-auto"
+          className="block !w-full !h-auto"
           aria-label={t('attendance.qrCodeAria', { code: sessionCode })}
         />
 

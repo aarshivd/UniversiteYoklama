@@ -461,7 +461,7 @@ export function DataTable<T>({
           >
             {virtualized ? (
               rowVirtualizer.getVirtualItems().map((virtualRow) => {
-                const row = sortedData[virtualRow.index];
+                const row = sortedData[virtualRow.index]!;
                 const rowId = getRowKey(row, rowKey, virtualRow.index);
                 const isSelected = selectedRows.includes(rowId);
                 const customRowClass =

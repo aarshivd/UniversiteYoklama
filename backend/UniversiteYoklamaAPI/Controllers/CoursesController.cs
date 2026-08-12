@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
@@ -412,6 +412,14 @@ namespace UniversiteYoklamaAPI.Controllers
                         {
                             query = query.Where(c => c.SemesterId == activeSemId.Value);
                         }
+                        else
+                        {
+                            query = query.Where(c => false);
+                        }
+                    }
+                    else
+                    {
+                        query = query.Where(c => false);
                     }
                 }
 
@@ -633,6 +641,14 @@ namespace UniversiteYoklamaAPI.Controllers
                         {
                             studentCourseQuery = studentCourseQuery.Where(sc => sc.Course.SemesterId == activeSemId.Value);
                         }
+                        else
+                        {
+                            studentCourseQuery = studentCourseQuery.Where(sc => false);
+                        }
+                    }
+                    else
+                    {
+                        studentCourseQuery = studentCourseQuery.Where(sc => false);
                     }
                 }
 
@@ -1286,7 +1302,7 @@ namespace UniversiteYoklamaAPI.Controllers
                     }
 
                     var teacherConflict = await conflictService.CheckTeacherConflictAsync(
-                        createDto.TeacherId, templateDto.DayOfWeek, startTime, endTime);
+                        createDto.TeacherId, templateDto.DayOfWeek, startTime, endTime, createDto.SemesterId);
 
                     if (teacherConflict.HasConflict)
                     {
@@ -1295,7 +1311,7 @@ namespace UniversiteYoklamaAPI.Controllers
                     }
 
                     var classroomConflict = await conflictService.CheckClassroomConflictAsync(
-                        templateDto.ClassroomId, templateDto.DayOfWeek, startTime, endTime);
+                        templateDto.ClassroomId, templateDto.DayOfWeek, startTime, endTime, createDto.SemesterId);
 
                     if (classroomConflict.HasConflict)
                     {
@@ -1618,7 +1634,7 @@ namespace UniversiteYoklamaAPI.Controllers
                     }
 
                     var teacherConflict = await conflictService.CheckTeacherConflictAsync(
-                        updateDto.TeacherId, templateDto.DayOfWeek, startTime, endTime, course.Id);
+                        updateDto.TeacherId, templateDto.DayOfWeek, startTime, endTime, course.SemesterId, course.Id);
 
                     if (teacherConflict.HasConflict)
                     {
@@ -1627,7 +1643,7 @@ namespace UniversiteYoklamaAPI.Controllers
                     }
 
                     var classroomConflict = await conflictService.CheckClassroomConflictAsync(
-                        templateDto.ClassroomId, templateDto.DayOfWeek, startTime, endTime, course.Id);
+                        templateDto.ClassroomId, templateDto.DayOfWeek, startTime, endTime, course.SemesterId, course.Id);
 
                     if (classroomConflict.HasConflict)
                     {
@@ -2152,7 +2168,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 var effectiveTeacherId = (createDto.TeacherId ?? course.TeacherId) ?? 0;
 
                 var teacherConflict = await conflictService.CheckSingleSessionTeacherConflictAsync(
-                    effectiveTeacherId, startDateTime, endDateTime);
+                    effectiveTeacherId, startDateTime, endDateTime, course.SemesterId);
 
                 if (teacherConflict.HasConflict)
                 {
@@ -2161,7 +2177,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 }
 
                 var classroomConflict = await conflictService.CheckSingleSessionClassroomConflictAsync(
-                    createDto.ClassroomId, startDateTime, endDateTime);
+                    createDto.ClassroomId, startDateTime, endDateTime, course.SemesterId);
 
                 if (classroomConflict.HasConflict)
                 {
@@ -2274,7 +2290,7 @@ namespace UniversiteYoklamaAPI.Controllers
 
                 var effectiveTeacherId = (updateDto.TeacherId ?? singleSession.TeacherId ?? singleSession.Course!.TeacherId) ?? 0;
                 var teacherConflict = await conflictService.CheckSingleSessionTeacherConflictAsync(
-                    effectiveTeacherId, startDateTime, endDateTime, excludeSingleSessionId: id);
+                    effectiveTeacherId, startDateTime, endDateTime, singleSession.Course!.SemesterId, excludeSingleSessionId: id);
 
                 if (teacherConflict.HasConflict)
                 {
@@ -2283,7 +2299,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 }
 
                 var classroomConflict = await conflictService.CheckSingleSessionClassroomConflictAsync(
-                    updateDto.ClassroomId, startDateTime, endDateTime, excludeSingleSessionId: id);
+                    updateDto.ClassroomId, startDateTime, endDateTime, singleSession.Course!.SemesterId, excludeSingleSessionId: id);
 
                 if (classroomConflict.HasConflict)
                 {

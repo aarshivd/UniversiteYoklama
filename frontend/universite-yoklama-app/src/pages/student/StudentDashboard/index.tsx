@@ -130,21 +130,20 @@ export default function StudentDashboard() {
           <SecurityPolicyBanner />
         </motion.div>
 
-        {}
+        {/* Semester Selector Header */}
+        {hasSemesters && (
+          <motion.div variants={itemVariants} className="flex justify-end">
+            <SemesterSelector
+              value={selectedSemesterId}
+              onChange={setSelectedSemesterId}
+              showCurrentBadge
+            />
+          </motion.div>
+        )}
+
+        {/* Welcome Section */}
         <motion.header variants={itemVariants}>
-          <WelcomeBanner
-            userName={userName}
-            rightSlot={
-              <div className="inline-flex items-center gap-2 px-1 py-1 rounded-xl bg-white/15 backdrop-blur-sm border border-white/15">
-                <SemesterSelector
-                  value={selectedSemesterId}
-                  onChange={setSelectedSemesterId}
-                  showCurrentBadge
-                  compact
-                />
-              </div>
-            }
-          />
+          <WelcomeBanner userName={userName} />
         </motion.header>
 
         {}

@@ -29,8 +29,6 @@ namespace UniversiteYoklamaAPI.DTOs
 
         public Term Term { get; set; }
         public SemesterStatus StatusEnum { get; set; }
-        public InstructionType InstructionType { get; set; }
-        public int TeachingWeeks { get; set; } = 14;
         public DateTime? UpdatedAt { get; set; }
     }
 
@@ -56,7 +54,6 @@ namespace UniversiteYoklamaAPI.DTOs
 
         public Term Term { get; set; }
         public SemesterStatus StatusEnum { get; set; }
-        public int TeachingWeeks { get; set; } = 14;
     }
 
     // Yeni: Detay sayfası + cascade impact için (Faz 1 B5)
@@ -107,12 +104,7 @@ namespace UniversiteYoklamaAPI.DTOs
         public DateTime? MakeupStartDate { get; set; }
         public DateTime? MakeupEndDate { get; set; }
 
-        // Faz 1 B5: Yoklama-odaklı yeni alanlar
         public Term Term { get; set; } = Term.Fall;
-        public InstructionType InstructionType { get; set; } = InstructionType.Regular;
-
-        [Range(5, 20, ErrorMessage = "Öğretim haftası 5-20 arasında olmalı")]
-        public int TeachingWeeks { get; set; } = 14;
     }
 
     public class UpdateSemesterDto
@@ -144,10 +136,6 @@ namespace UniversiteYoklamaAPI.DTOs
         public DateTime? MakeupEndDate { get; set; }
 
         public Term Term { get; set; } = Term.Fall;
-        public InstructionType InstructionType { get; set; } = InstructionType.Regular;
-
-        [Range(5, 20, ErrorMessage = "Öğretim haftası 5-20 arasında olmalı")]
-        public int TeachingWeeks { get; set; } = 14;
     }
 
 

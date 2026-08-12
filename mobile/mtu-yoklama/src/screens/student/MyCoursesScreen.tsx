@@ -4,7 +4,7 @@ import {
   LayoutAnimation, Platform, UIManager,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { BookOpen, Clock, User as UserIcon, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, AlertTriangle, XCircle, CalendarDays } from 'lucide-react-native';
+import { BookOpen, Clock, User as UserIcon, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, AlertTriangle, XCircle, CalendarDays, MapPin } from 'lucide-react-native';
 import { ListScaffold } from '@components/scaffolds/ListScaffold';
 import { GlassCard } from '@components/glass/GlassCard';
 import { SegmentedControl } from '@components/ui/SegmentedControl';
@@ -16,6 +16,7 @@ import { useStudentWeeklySchedule } from '@hooks/useStudentSchedule';
 import { useMyAbsences } from '@hooks/useMyAbsences';
 import type { StudentAbsenceLimit } from '@services/api/absenceLimitsApi';
 import type { ExpandedSession } from '@/types/teacher.types';
+import { useCurrentSemester } from '@hooks/useCurrentSemester';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -40,6 +41,7 @@ export default function MyCoursesScreen() {
   const { t } = useTranslation();
   const { colors, fontSize: fs, fontWeight: fw, screenPadding, withOpacity } = useTheme();
   const { user } = useAuthStore();
+  const { currentSemester } = useCurrentSemester();
 
   const [viewIndex, setViewIndex] = useState(0);
   const [courses, setCourses] = useState<Course[]>([]);
@@ -65,7 +67,7 @@ export default function MyCoursesScreen() {
   const load = useCallback(async () => {
     if (!user?.id) return;
     try {
-      const data = await coursesApi.getByStudent(user.id);
+      const data = await coursesApi.getByStudent(user.id, currentSemester?.id);
       setCourses(data);
     } catch {
       // empty
@@ -73,7 +75,7 @@ export default function MyCoursesScreen() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [user?.id]);
+  }, [user?.id, currentSemester?.id]);
 
   React.useEffect(() => { void load(); }, [load]);
 
@@ -190,7 +192,7 @@ export default function MyCoursesScreen() {
                 )}
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 }}>
                   <UserIcon size={14} color={colors.text.tertiary} />
-                  <Text style={{ fontSize: fs.small, color: colors.text.tertiary }} numberOfLines={1}>
+                  <Text style={{ fontSize: fs.small, color: colors.text.tertiary, flex: 1 }} numberOfLines={1}>
                     {item.teacherName}{item.departmentName ? ` · ${item.departmentName}` : ''}
                   </Text>
                 </View>
@@ -200,7 +202,7 @@ export default function MyCoursesScreen() {
                     {theoreticalTemplate && (
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                         <Clock size={14} color={colors.text.tertiary} />
-                        <Text style={{ fontSize: fs.small, color: colors.text.tertiary }} numberOfLines={1}>
+                        <Text style={{ fontSize: fs.small, color: colors.text.tertiary, flex: 1 }} numberOfLines={1}>
                           {t('courses.theoretical')}: {getDayLabel(t, theoreticalTemplate.dayOfWeek)} {theoreticalTemplate.startTime}–{theoreticalTemplate.endTime} · {theoreticalTemplate.classroomName}{theoreticalTemplate.buildingName ? ` · ${theoreticalTemplate.buildingName}` : ''}
                         </Text>
                       </View>
@@ -208,7 +210,7 @@ export default function MyCoursesScreen() {
                     {practicalTemplate && (
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                         <Clock size={14} color={colors.text.tertiary} />
-                        <Text style={{ fontSize: fs.small, color: colors.text.tertiary }} numberOfLines={1}>
+                        <Text style={{ fontSize: fs.small, color: colors.text.tertiary, flex: 1 }} numberOfLines={1}>
                           {t('courses.practical')}: {getDayLabel(t, practicalTemplate.dayOfWeek)} {practicalTemplate.startTime}–{practicalTemplate.endTime} · {practicalTemplate.classroomName}{practicalTemplate.buildingName ? ` · ${practicalTemplate.buildingName}` : ''}
                         </Text>
                       </View>
@@ -233,7 +235,7 @@ export default function MyCoursesScreen() {
                         allTemplates.map((st) => (
                           <View key={st.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                             <Clock size={13} color={colors.text.tertiary} />
-                            <Text style={{ fontSize: fs.small, color: colors.text.tertiary }} numberOfLines={1}>
+                            <Text style={{ fontSize: fs.small, color: colors.text.tertiary, flex: 1 }} numberOfLines={1}>
                               {st.sessionType === 'Theoretical' ? t('courses.theoretical') : t('courses.practical')}: {getDayLabel(t, st.dayOfWeek)} {st.startTime}–{st.endTime} · {st.classroomName}{st.buildingName ? ` · ${st.buildingName}` : ''}
                             </Text>
                           </View>
@@ -328,7 +330,7 @@ export default function MyCoursesScreen() {
                       <ScrollView style={{ maxHeight: 480 }} showsVerticalScrollIndicator={false}>
                         {sessions.map((s, i) => (
                           <SessionCell key={`${s.courseId}-${s.startDateTime ?? `idx${i}`}-${s.sessionType}`}
-                            session={s} colors={colors} fw={fw} withOpacity={withOpacity} />
+                            session={s} courses={courses} colors={colors} fw={fw} withOpacity={withOpacity} />
                         ))}
                       </ScrollView>
                     )}
@@ -343,8 +345,9 @@ export default function MyCoursesScreen() {
   );
 }
 
-function SessionCell({ session, colors, fw, withOpacity }: {
+function SessionCell({ session, courses, colors, fw, withOpacity }: {
   session: ExpandedSession;
+  courses: Course[];
   colors: ReturnType<typeof useTheme>['colors'];
   fw: ReturnType<typeof useTheme>['fontWeight'];
   withOpacity: ReturnType<typeof useTheme>['withOpacity'];
@@ -359,35 +362,57 @@ function SessionCell({ session, colors, fw, withOpacity }: {
         ? colors.status.warning.DEFAULT
         : colors.input.focusBorder;
   const timeText = formatTimeRange(session.startDateTime, session.endDateTime);
+  
+  const course = courses.find((c) => c.id === session.courseId);
+  const teacherName = session.overrideTeacherName ?? course?.teacherName;
+
   return (
     <View style={{
-      marginBottom: 6, padding: 6, borderRadius: 8,
+      marginBottom: 6, padding: 8, borderRadius: 10,
       borderLeftWidth: 3, borderLeftColor: accent,
       backgroundColor: withOpacity(accent, 0.1),
       opacity: session.isCancelled ? 0.7 : 1,
     }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-        <Text style={{ fontSize: 11, fontWeight: fw.bold, color: session.isCancelled ? colors.status.error.DEFAULT : colors.text.primary, flex: 1 }} numberOfLines={1}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 4 }}>
+        <Text style={{ fontSize: 12, fontWeight: fw.bold, color: session.isCancelled ? colors.status.error.DEFAULT : colors.text.primary, flex: 1 }} numberOfLines={1}>
           {session.courseCode}
         </Text>
-        {session.isCancelled && <XCircle size={11} color={colors.status.error.DEFAULT} />}
-        {session.hasOverride && !session.isCancelled && <AlertTriangle size={11} color={colors.status.warning.DEFAULT} />}
+        {session.isCancelled && <XCircle size={12} color={colors.status.error.DEFAULT} />}
+        {session.hasOverride && !session.isCancelled && <AlertTriangle size={12} color={colors.status.warning.DEFAULT} />}
       </View>
       {session.courseName ? (
-        <Text style={{ fontSize: 9, color: colors.text.secondary, marginTop: 1 }} numberOfLines={1}>
+        <Text style={{ fontSize: 10, color: colors.text.secondary, marginTop: 2 }} numberOfLines={2}>
           {session.courseName}
         </Text>
       ) : null}
-      {timeText ? (
-        <Text style={{ fontSize: 10, color: colors.text.tertiary, marginTop: 1 }} numberOfLines={1}>
-          {timeText}
-        </Text>
+      
+      {teacherName ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}>
+          <UserIcon size={10} color={colors.text.tertiary} />
+          <Text style={{ fontSize: 10, color: colors.text.tertiary, flex: 1 }} numberOfLines={1}>
+            {teacherName}
+          </Text>
+        </View>
       ) : null}
-      {session.classroomName ? (
-        <Text style={{ fontSize: 10, color: colors.text.tertiary }} numberOfLines={1}>
-          {session.overrideClassroomName ?? session.classroomName}
-        </Text>
-      ) : null}
+
+      <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
+        {timeText ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <Clock size={10} color={colors.text.tertiary} />
+            <Text style={{ fontSize: 10, color: colors.text.tertiary }} numberOfLines={1}>
+              {timeText}
+            </Text>
+          </View>
+        ) : null}
+        {session.classroomName ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flex: 1 }}>
+            <MapPin size={10} color={colors.text.tertiary} />
+            <Text style={{ fontSize: 10, color: colors.text.tertiary, flex: 1 }} numberOfLines={1}>
+              {session.overrideClassroomName ?? session.classroomName}
+            </Text>
+          </View>
+        ) : null}
+      </View>
     </View>
   );
 }

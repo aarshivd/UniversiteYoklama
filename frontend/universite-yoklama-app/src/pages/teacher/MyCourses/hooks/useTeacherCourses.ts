@@ -2,10 +2,10 @@ import { getNow } from '@/utils/timeUtils';
 import { useState, useMemo, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { coursesApi, attendanceApi, reportsApi, examApi } from '@/services/api';
-import { useCurrentSemester } from '@/hooks/useSemesters';
 import { useAuth } from '@/contexts/AuthContext';
 import { handleApiError } from '@/utils/errorHandler';
 import { getExamWeekInfo, type ExamWeekInfo } from '@/utils/examWeek';
+import type { Semester } from '@/types/semester.types';
 import { EXAM_TYPE_LABELS } from '@/types/exam.types';
 import type { ExamSession } from '@/types/exam.types';
 import type { Course } from '@/types/course.types';
@@ -43,10 +43,9 @@ const defaultFilters: CourseFilters = {
   sortOrder: 'asc',
 };
 
-export function useTeacherCourses(teacherId: number | undefined): UseTeacherCoursesResult {
+export function useTeacherCourses(teacherId: number | undefined, selectedSemesterId: number | null, selectedSemester: Semester | null): UseTeacherCoursesResult {
   const [filters, setFilters] = useState<CourseFilters>(defaultFilters);
   const { user } = useAuth();
-  const { currentSemester } = useCurrentSemester();
 
   const {
     data: rawCourses = [],
@@ -54,8 +53,8 @@ export function useTeacherCourses(teacherId: number | undefined): UseTeacherCour
     error: coursesError,
     refetch: refetchCourses,
   } = useQuery({
-    queryKey: ['teacher-courses', teacherId, currentSemester?.id],
-    queryFn: () => coursesApi.getByTeacher(teacherId!, currentSemester?.id),
+    queryKey: ['teacher-courses', teacherId, selectedSemesterId],
+    queryFn: () => coursesApi.getByTeacher(teacherId!, selectedSemesterId ?? undefined),
     enabled: !!teacherId,
     staleTime: 30000,
   });
@@ -64,8 +63,8 @@ export function useTeacherCourses(teacherId: number | undefined): UseTeacherCour
     data: courseStatuses = [],
     isLoading: statusLoading,
   } = useQuery({
-    queryKey: ['teacher-courses-status', teacherId],
-    queryFn: () => attendanceApi.getTeacherCoursesStatus(teacherId!),
+    queryKey: ['teacher-courses-status', teacherId, selectedSemesterId],
+    queryFn: () => attendanceApi.getTeacherCoursesStatus(teacherId!, selectedSemesterId ?? undefined),
     enabled: !!teacherId,
     staleTime: 30000,
   });
@@ -149,9 +148,9 @@ export function useTeacherCourses(teacherId: number | undefined): UseTeacherCour
     data: allExams = [],
     isLoading: examsLoading,
   } = useQuery({
-    queryKey: ['teacher-exams', currentSemester?.id],
-    queryFn: () => examApi.getExams(currentSemester!.id),
-    enabled: !!currentSemester?.id,
+    queryKey: ['teacher-exams', selectedSemesterId],
+    queryFn: () => examApi.getExams(selectedSemesterId!),
+    enabled: !!selectedSemesterId,
     staleTime: 30000,
   });
 
@@ -185,8 +184,8 @@ export function useTeacherCourses(teacherId: number | undefined): UseTeacherCour
   }, [exams]);
 
   const examWeekInfo = useMemo<ExamWeekInfo>(() => {
-    return getExamWeekInfo(getNow(), currentSemester);
-  }, [currentSemester]);
+    return getExamWeekInfo(getNow(), selectedSemester ?? undefined);
+  }, [selectedSemester]);
 
   const filteredCourses = useMemo<TeacherCourse[]>(() => {
     let result = [...courses];

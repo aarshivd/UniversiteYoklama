@@ -19,7 +19,7 @@ import { createStyledSheet } from '@/utils/excelExport';
 import { getStudentPhotoSrc } from '@/utils/profilePhoto';
 import XLSX from 'xlsx-js-style';
 import type { SessionStudentAttendance } from '@/types/report.types';
-import { CHART_COLORS } from '../types';
+
 import { getAttendanceColor } from '@/utils/chartHelpers';
 
 interface SessionDetailModalProps {

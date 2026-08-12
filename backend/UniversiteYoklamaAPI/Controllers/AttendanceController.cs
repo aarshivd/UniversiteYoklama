@@ -114,12 +114,12 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (ArgumentException ex)
             {
                 _logger.LogWarning($"[StartSession] ArgumentException: {ex.Message}");
-                return BadRequest(ApiResponseDto<AttendanceSessionDto>.ErrorResult("Sunucu hatasi."));
+                return BadRequest(ApiResponseDto<AttendanceSessionDto>.ErrorResult(ex.Message));
             }
             catch (InvalidOperationException ex)
             {
                 _logger.LogWarning($"[StartSession] InvalidOperationException: {ex.Message}");
-                return Conflict(ApiResponseDto<AttendanceSessionDto>.ErrorResult("Sunucu hatasi."));
+                return Conflict(ApiResponseDto<AttendanceSessionDto>.ErrorResult(ex.Message));
             }
             catch (Exception ex)
             {
@@ -159,12 +159,12 @@ namespace UniversiteYoklamaAPI.Controllers
             catch (ArgumentException ex)
             {
                 _logger.LogWarning($"[SubmitAttendance] ArgumentException: {ex.Message}");
-                return BadRequest(ApiResponseDto<AttendanceRecordDto>.ErrorResult("Sunucu hatasi."));
+                return BadRequest(ApiResponseDto<AttendanceRecordDto>.ErrorResult(ex.Message));
             }
             catch (InvalidOperationException ex)
             {
                 _logger.LogWarning($"[SubmitAttendance] InvalidOperationException: {ex.Message}");
-                return Conflict(ApiResponseDto<AttendanceRecordDto>.ErrorResult("Sunucu hatasi."));
+                return Conflict(ApiResponseDto<AttendanceRecordDto>.ErrorResult(ex.Message));
             }
             catch (Exception ex)
             {
@@ -745,13 +745,14 @@ namespace UniversiteYoklamaAPI.Controllers
 
         [OutputCache(PolicyName = "AuthScoped30s")]
         [HttpGet("upcoming-sessions")]
-        [Authorize(Roles = "Teacher,Admin,SuperAdmin,AlfaAdmin")]
-        public async Task<ActionResult<ApiResponseDto<List<UpcomingSessionDto>>>> GetUpcomingSessions()
+        [Authorize(Roles = "Teacher,Student,Admin,SuperAdmin,AlfaAdmin")]
+        public async Task<ActionResult<ApiResponseDto<List<UpcomingSessionDto>>>> GetUpcomingSessions([FromQuery] int? semesterId = null)
         {
             try
             {
-                var teacherId = GetCurrentUserId();
-                var result = await _attendanceService.GetUpcomingSessionsAsync(teacherId);
+                var userId = GetCurrentUserId();
+                var userRole = User.FindFirstValue(ClaimTypes.Role) ?? "";
+                var result = await _attendanceService.GetUpcomingSessionsAsync(userId, userRole, semesterId);
 
                 return Ok(ApiResponseDto<List<UpcomingSessionDto>>.SuccessResult(result));
             }

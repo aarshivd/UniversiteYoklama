@@ -17,7 +17,7 @@ import { reportsApi } from '@/services/api';
 import { createStyledSheet } from '@/utils/excelExport';
 import XLSX from 'xlsx-js-style';
 import type { TeacherSessionSummary } from '@/types/report.types';
-import { CHART_COLORS } from '../types';
+
 import { getAttendanceColor } from '@/utils/chartHelpers';
 
 interface CourseDetailModalProps {

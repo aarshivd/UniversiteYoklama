@@ -163,23 +163,13 @@ export function useSelectedSemester() {
   const { currentSemester, isLoading: isLoadingCurrent } = useCurrentSemester();
   const { semesters, isLoading: isLoadingSemesters } = useSemesters();
 
-  const [selectedSemesterId, setSelectedSemesterId] = useState<number | null>(() => {
-    if (typeof window === 'undefined') return null;
-    const stored = localStorage.getItem('selectedSemesterId');
-    return stored ? parseInt(stored, 10) : null;
-  });
+  const [selectedSemesterId, setSelectedSemesterId] = useState<number | null>(null);
 
   useEffect(() => {
     if (!isLoadingCurrent && currentSemester && !selectedSemesterId) {
       setSelectedSemesterId(currentSemester.id);
     }
   }, [currentSemester, isLoadingCurrent, selectedSemesterId]);
-
-  useEffect(() => {
-    if (selectedSemesterId !== null) {
-      localStorage.setItem('selectedSemesterId', selectedSemesterId.toString());
-    }
-  }, [selectedSemesterId]);
 
   const selectedSemester = semesters.find(s => s.id === selectedSemesterId) || null;
 

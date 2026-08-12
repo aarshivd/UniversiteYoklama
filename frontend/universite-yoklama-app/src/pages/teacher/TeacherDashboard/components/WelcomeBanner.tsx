@@ -8,24 +8,17 @@ import { format } from 'date-fns';
 import { tr, enUS, ar, fr } from 'date-fns/locale';
 import { Calendar, Sparkles } from 'lucide-react';
 import { GlassCard } from '@/components/molecules/GlassCard';
-import { SemesterSelector } from '@/components/molecules/SemesterSelector';
 
 interface WelcomeBannerProps {
   readonly userName: string;
   readonly departmentName?: string;
   readonly reducedMotion?: boolean;
-  readonly selectedSemesterId?: number | null;
-  readonly setSelectedSemesterId?: (id: number | null) => void;
-  readonly hasSemesters?: boolean;
 }
 
 export default function WelcomeBanner({
   userName,
   departmentName,
   reducedMotion = false,
-  selectedSemesterId,
-  setSelectedSemesterId,
-  hasSemesters,
 }: Readonly<WelcomeBannerProps>) {
   const { t, language } = useTranslation();
   const dateFnsLocaleMap = { tr, en: enUS, ar, fr } as const;
@@ -99,15 +92,7 @@ export default function WelcomeBanner({
             </div>
 
             {}
-            {hasSemesters !== false && setSelectedSemesterId && (
-              <SemesterSelector
-                value={selectedSemesterId ?? null}
-                onChange={setSelectedSemesterId}
-                showCurrentBadge
-                compact
-              />
-            )}
-          </motion.div>
+            </motion.div>
         </div>
       </div>
     </GlassCard>

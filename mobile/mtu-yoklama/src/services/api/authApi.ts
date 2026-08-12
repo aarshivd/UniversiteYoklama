@@ -147,10 +147,12 @@ export const authApi = {
   },
 
   /** POST /api/auth/change-password */
-  async changePassword(body: ChangePasswordData): Promise<{ success: boolean; message?: string }> {
+  async changePassword(body: ChangePasswordData, token?: string): Promise<{ success: boolean; message?: string }> {
+    const config = token ? { headers: { Authorization: `Bearer ${token}` } } : undefined;
     const { data } = await apiClient.post<{ data: { success: boolean; message?: string } }>(
       '/auth/change-password',
       body,
+      config
     );
     return data.data;
   },

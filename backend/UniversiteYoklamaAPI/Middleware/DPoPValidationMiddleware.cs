@@ -146,7 +146,19 @@ namespace UniversiteYoklamaAPI.Middleware
                     _logger.LogError(auditEx, "Failed to write DPoP validation failure audit log");
                 }
 
-                await WriteDPoPError(context, 401, "invalid_dpop_proof", validationResult.Error);
+                string rfcError = validationResult.ErrorCode == DPoPErrorCode.NonceInvalid ? "use_dpop_nonce" : "invalid_dpop_proof";
+                string? newNonce = null;
+
+                if (validationResult.ErrorCode == DPoPErrorCode.NonceInvalid)
+                {
+                    newNonce = GenerateNonce();
+                    await _cache.SetStringAsync(
+                        NoncePrefix + newNonce,
+                        "1",
+                        new DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = NonceLifetime });
+                }
+
+                await WriteDPoPError(context, 401, rfcError, validationResult.Error, newNonce);
                 return;
             }
 
@@ -298,8 +310,9 @@ namespace UniversiteYoklamaAPI.Middleware
                     if (string.IsNullOrEmpty(stored))
                         return DPoPValidationResult.Fail("DPoP nonce geçersiz veya süresi dolmuş (use new DPoP-Nonce).", DPoPErrorCode.NonceInvalid);
 
-                    // CONSUME: single-use marker — aynı nonce 2 proof'ta kullanılamaz
-                    await _cache.RemoveAsync(NoncePrefix + nonce);
+                    // Replay protection is handled by JTI. 
+                    // Nonce is used as a time window (Freshness), so we don't delete it here.
+                    // This allows concurrent API requests to share the same valid Nonce.
                 }
 
                 // Step 9: ath = SHA256(access_token) Base64URL.
@@ -428,7 +441,7 @@ namespace UniversiteYoklamaAPI.Middleware
             return DPoPJwkThumbprint.Base64UrlEncode(bytes);
         }
 
-        private static async Task WriteDPoPError(HttpContext context, int statusCode, string error, string description)
+        private static async Task WriteDPoPError(HttpContext context, int statusCode, string error, string description, string? newNonce = null)
         {
             context.Response.StatusCode = statusCode;
             // RFC 7230: HTTP header değerleri US-ASCII olmalı. Türkçe error_description
@@ -437,6 +450,12 @@ namespace UniversiteYoklamaAPI.Middleware
             //   - WWW-Authenticate header'a SADECE ASCII-safe error code yaz (RFC 6750 zorunlu kısmı)
             //   - Türkçe açıklama JSON response body'de UTF-8 olarak döner (asıl mesaj)
             context.Response.Headers["WWW-Authenticate"] = $"DPoP error=\"{error}\"";
+            
+            if (!string.IsNullOrEmpty(newNonce))
+            {
+                context.Response.Headers["DPoP-Nonce"] = newNonce;
+            }
+
             await context.Response.WriteAsJsonAsync(new
             {
                 error,

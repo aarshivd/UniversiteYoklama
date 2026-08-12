@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using UniversiteYoklamaAPI.Data;
 
 namespace UniversiteYoklamaAPI.Services
@@ -29,7 +29,7 @@ namespace UniversiteYoklamaAPI.Services
 
         public DateTime GetNow()
         {
-            return TimeZoneInfo.ConvertTimeFromUtc(UniversiteYoklamaAPI.Helpers.TimeHelper.Now, _timeZone);
+            return TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, _timeZone);
         }
 
         public DateTime ToLocalTime(DateTime utcTime)
@@ -54,7 +54,7 @@ namespace UniversiteYoklamaAPI.Services
 
         public TimeSpan GetUtcOffset()
         {
-            return _timeZone.GetUtcOffset(UniversiteYoklamaAPI.Helpers.TimeHelper.Now);
+            return _timeZone.GetUtcOffset(DateTime.UtcNow);
         }
 
         public string GetTimeZoneId()

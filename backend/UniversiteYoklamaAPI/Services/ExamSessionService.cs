@@ -299,7 +299,8 @@ namespace UniversiteYoklamaAPI.Services
 
         public async Task<ConflictCheckResult> CheckExamConflictAsync(
             int? teacherId, int classroomId,
-            DateTime startDateTime, DateTime endDateTime, int? excludeId)
+            DateTime startDateTime, DateTime endDateTime,
+            int targetSemesterId, int? excludeId)
         {
             var result = new ConflictCheckResult
             {
@@ -310,6 +311,7 @@ namespace UniversiteYoklamaAPI.Services
 
             var overlappingExams = await _context.ExamSessions
                 .Where(e => e.IsActive
+                    && e.SemesterId == targetSemesterId
                     && e.Id != (excludeId ?? 0)
                     && e.StartDateTime < endDateTime
                     && e.EndDateTime > startDateTime)

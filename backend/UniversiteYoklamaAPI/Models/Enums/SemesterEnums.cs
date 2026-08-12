@@ -13,10 +13,4 @@ namespace UniversiteYoklamaAPI.Models.Enums
         Completed = 3,
         Archived = 4
     }
-
-    public enum InstructionType
-    {
-        Regular = 1,
-        Intensive = 2
-    }
 }

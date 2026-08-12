@@ -80,21 +80,23 @@ export default function TeacherReportsScreen() {
   }, [courseReports]);
 
   const hero = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-      <PageHero title={t('teacher.reportsTitle')} />
-      <Pressable
-        onPress={handleSharePdf}
-        disabled={sharing}
-        hitSlop={12}
-        style={{
-          width: 36, height: 36, borderRadius: 10,
-          backgroundColor: withOpacity(colors.input.focusBorder, 0.13),
-          alignItems: 'center', justifyContent: 'center',
-        }}
-      >
-        <Share2 size={18} color={colors.input.focusBorder} />
-      </Pressable>
-    </View>
+    <PageHero
+      title={t('teacher.reportsTitle')}
+      rightSlot={
+        <Pressable
+          onPress={handleSharePdf}
+          disabled={sharing}
+          hitSlop={12}
+          style={{
+            width: 36, height: 36, borderRadius: 10,
+            backgroundColor: withOpacity(colors.input.focusBorder, 0.13),
+            alignItems: 'center', justifyContent: 'center',
+          }}
+        >
+          <Share2 size={18} color={colors.input.focusBorder} />
+        </Pressable>
+      }
+    />
   );
 
   return (

@@ -27,8 +27,11 @@ export const excusesApi = {
   },
 
   
-  async getMyExcuses(): Promise<Excuse[]> {
-    const { data } = await apiClient.get<ApiResponse<Excuse[]>>('/excuses/my-excuses');
+  async getMyExcuses(semesterId?: number): Promise<Excuse[]> {
+    const params = new URLSearchParams();
+    if (semesterId) params.append('semesterId', semesterId.toString());
+
+    const { data } = await apiClient.get<ApiResponse<Excuse[]>>(`/excuses/my-excuses?${params.toString()}`);
     return data.data || [];
   },
 

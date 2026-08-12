@@ -31,8 +31,8 @@ export function ExportButton({
   const [loading, setLoading] = useState(false);
 
   const defaultLabel = format === 'pdf'
-    ? t('report.exportPdf', 'PDF İndir')
-    : t('report.exportExcel', 'Excel İndir');
+    ? t('report.exportPdf')
+    : t('report.exportExcel');
 
   const Icon = format === 'pdf' ? FileText : FileSpreadsheet;
 

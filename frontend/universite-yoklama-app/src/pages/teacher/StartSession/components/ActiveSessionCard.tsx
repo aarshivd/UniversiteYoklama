@@ -281,7 +281,7 @@ export default function ActiveSessionCard({ sessionInfo }: ActiveSessionCardProp
           {}
           <div className="flex flex-col lg:flex-row gap-5">
             {}
-            <div className="flex flex-col items-center">
+            <div className="flex flex-col items-center flex-shrink-0">
               <div className={cn(
                 'p-4 bg-white rounded-2xl shadow-lg border-2',
                 isTheoretical
@@ -308,9 +308,9 @@ export default function ActiveSessionCard({ sessionInfo }: ActiveSessionCardProp
             {}
             <div className="flex-1 flex flex-col justify-between gap-4">
               {}
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-3 gap-2 sm:gap-3">
                 {}
-                <div className="p-3 rounded-xl glass-inner bg-gradient-to-br from-emerald-50 to-emerald-100/40 dark:from-emerald-500/10 dark:to-emerald-500/5 border-emerald-200/50 dark:border-emerald-500/30 text-center">
+                <div className="p-2 sm:p-3 rounded-xl glass-inner bg-gradient-to-br from-emerald-50 to-emerald-100/40 dark:from-emerald-500/10 dark:to-emerald-500/5 border-emerald-200/50 dark:border-emerald-500/30 text-center">
                   <div className="flex justify-center mb-1.5">
                     <div className="p-1.5 rounded-lg bg-gradient-to-br from-emerald-200 to-emerald-100 dark:from-emerald-500/20 dark:to-emerald-400/10 border border-emerald-300/50 dark:border-emerald-500/20">
                       <Users className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
@@ -321,7 +321,7 @@ export default function ActiveSessionCard({ sessionInfo }: ActiveSessionCardProp
                 </div>
 
                 {}
-                <div className="p-3 rounded-xl glass-inner bg-gradient-to-br from-mtu-orange-50 to-mtu-orange-100/40 dark:from-mtu-orange-500/10 dark:to-mtu-orange-500/5 border-mtu-orange-200/50 dark:border-mtu-orange-500/30 text-center">
+                <div className="p-2 sm:p-3 rounded-xl glass-inner bg-gradient-to-br from-mtu-orange-50 to-mtu-orange-100/40 dark:from-mtu-orange-500/10 dark:to-mtu-orange-500/5 border-mtu-orange-200/50 dark:border-mtu-orange-500/30 text-center">
                   <div className="flex justify-center mb-1.5">
                     <div className="p-1.5 rounded-lg bg-gradient-to-br from-mtu-orange-200 to-mtu-orange-100 dark:from-mtu-orange-500/20 dark:to-mtu-orange-400/10 border border-mtu-orange-300/50 dark:border-mtu-orange-500/20">
                       <UserMinus className="w-3.5 h-3.5 text-mtu-orange-600 dark:text-mtu-orange-400" aria-hidden="true" />
@@ -332,7 +332,7 @@ export default function ActiveSessionCard({ sessionInfo }: ActiveSessionCardProp
                 </div>
 
                 {}
-                <div className="p-3 rounded-xl glass-inner bg-gradient-to-br from-mtu-turquoise-50 to-mtu-turquoise-100/40 dark:from-mtu-turquoise-500/10 dark:to-mtu-turquoise-500/5 border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/30 text-center">
+                <div className="p-2 sm:p-3 rounded-xl glass-inner bg-gradient-to-br from-mtu-turquoise-50 to-mtu-turquoise-100/40 dark:from-mtu-turquoise-500/10 dark:to-mtu-turquoise-500/5 border-mtu-turquoise-200/50 dark:border-mtu-turquoise-500/30 text-center">
                   <div className="flex justify-center mb-1.5">
                     <div className="p-1.5 rounded-lg bg-gradient-to-br from-mtu-turquoise-200 to-mtu-turquoise-100 dark:from-mtu-turquoise-500/20 dark:to-mtu-turquoise-400/10 border border-mtu-turquoise-300/50 dark:border-mtu-turquoise-500/20">
                       <BarChart3 className="w-3.5 h-3.5 text-mtu-turquoise-600 dark:text-mtu-turquoise-400" aria-hidden="true" />

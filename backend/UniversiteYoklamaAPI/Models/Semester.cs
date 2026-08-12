@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using UniversiteYoklamaAPI.Models.Enums;
 
 namespace UniversiteYoklamaAPI.Models
@@ -51,12 +51,9 @@ namespace UniversiteYoklamaAPI.Models
         public DateTime? MakeupStartDate { get; set; }
         public DateTime? MakeupEndDate { get; set; }
 
-        // B2 fix: Faz 1 yeni alanlar (Yoklama-odaklÄ± YÃ–K uyumlu)
+        // B2 fix: Faz 1 yeni alanlar
         public Term Term { get; set; } = Term.Fall;
         public SemesterStatus Status { get; set; } = SemesterStatus.Planned;
-        public InstructionType InstructionType { get; set; } = InstructionType.Regular;
-
-        public int TeachingWeeks { get; set; } = 14;
 
         public DateTime? UpdatedAt { get; set; }
         public int? UpdatedBy { get; set; }
@@ -76,9 +73,8 @@ namespace UniversiteYoklamaAPI.Models
         public ICollection<ExamSession> ExamSessions { get; set; } = new List<ExamSession>();
 
 
-        // Geriye dÃ¶nÃ¼k uyumluluk iÃ§in TotalWeeks getter (frontend/mobile bu alanÄ± bekliyor).
-        // Faz 1 sonrasÄ± TeachingWeeks'i return eder. Mobile/frontend B2 migration'Ä± sonrasÄ± teachingWeeks field'Ä±na geÃ§er.
-        public int TotalWeeks => TeachingWeeks;
+        // TotalWeeks: StartDate-EndDate arasındaki hafta sayısını otomatik hesaplar.
+        public int TotalWeeks => (int)Math.Ceiling((EndDate - StartDate).TotalDays / 7.0);
 
         // Computed StatusString geriye dÃ¶nÃ¼k uyumluluk iÃ§in.
         // Status enum'u persisted ama eski API consumer'larÄ± "Aktif"/"Gelecek"/"GeÃ§miÅŸ" string'i bekliyor.

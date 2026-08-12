@@ -24,6 +24,7 @@ import { useUpcomingExamsStudent } from '@hooks/useUpcomingExamsStudent';
 import { useNotificationPermission } from '@hooks/useNotificationPermission';
 import { scheduleExamReminders } from '@services/notifications/examReminders';
 import { RiskBanner } from '@components/banners/RiskBanner';
+import { useCurrentSemester } from '@hooks/useCurrentSemester';
 
 type StudentStackParamList = {
   StudentTabs: undefined;
@@ -58,6 +59,7 @@ export default function StudentHomeScreen() {
   const { t } = useTranslation();
   const { colors, fontSize: fs, fontWeight: fw, spacing } = useTheme();
   const { user } = useAuthStore();
+  const { currentSemester } = useCurrentSemester();
 
   const [dashboard, setDashboard] = useState<StudentDashboard | null>(null);
   const [loading, setLoading] = useState(true);
@@ -96,7 +98,7 @@ export default function StudentHomeScreen() {
     if (!user?.id) return;
     try {
       const [data, count, pending] = await Promise.all([
-        dashboardApi.getStudentDashboard(user.id),
+        dashboardApi.getStudentDashboard(user.id, currentSemester?.id),
         notificationsApi.getUnreadCount().catch(() => 0),
         attendanceApi.getPendingAttendance(user.id).catch(() => null),
       ]);
@@ -109,7 +111,7 @@ export default function StudentHomeScreen() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [user?.id]);
+  }, [user?.id, currentSemester?.id]);
 
   React.useEffect(() => { void load(); }, [load]);
 
@@ -388,7 +390,7 @@ function ScheduleItem({
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
             <Clock size={12} color={colors.text.tertiary} />
             <Text style={{ fontSize: fs.small, color: colors.text.tertiary }}>{item.startTime} – {item.endTime}</Text>
-            <Text style={{ fontSize: fs.small, color: colors.text.tertiary }}>· {item.classroomName}{item.buildingName ? ` · ${item.buildingName}` : ''}</Text>
+            <Text style={{ fontSize: fs.small, color: colors.text.tertiary, flex: 1 }} numberOfLines={1}>· {item.classroomName}{item.buildingName ? ` · ${item.buildingName}` : ''}</Text>
           </View>
         </View>
         {canQr && (

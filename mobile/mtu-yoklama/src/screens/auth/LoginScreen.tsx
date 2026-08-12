@@ -129,9 +129,6 @@ export default function LoginScreen() {
       }
 
       if (res.forcePasswordChange) {
-        if (res.token && res.user) {
-          await setSession(res.user, res.token, computeExpiresAt());
-        }
         navigation.navigate('ForceChangePassword', {
           email: email.trim(),
           tempToken: res.token,

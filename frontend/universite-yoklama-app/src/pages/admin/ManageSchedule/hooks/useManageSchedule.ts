@@ -8,6 +8,7 @@ import type { ScheduleFilters, CalendarSession } from '../types';
 import { useCurrentSemester } from '@/hooks/useSemesters';
 import { isWeekExamWeek, type ExamWeekInfo } from '@/utils/examWeek';
 import { EXAM_TYPE_LABELS } from '@/types/exam.types';
+import { formatTime } from '@/utils/formatters';
 import type { ExamType } from '@/types/exam.types';
 import { getDay, parseISO, addDays, isWithinInterval, format, startOfWeek } from 'date-fns';
 
@@ -188,8 +189,8 @@ export function useManageSchedule(filters: ScheduleFilters = {}, weekStartDate?:
       classroomName: exam.classroomName,
       buildingName: exam.buildingName,
       dayOfWeek: getDay(parseISO(exam.startDateTime)),
-      startTime: exam.startTime,
-      endTime: exam.endTime,
+      startTime: formatTime(exam.startDateTime) || exam.startTime || '',
+      endTime: formatTime(exam.endDateTime) || exam.endTime || '',
       sessionType: 'Theoretical' as SessionType,
       isExam: true,
       examType: exam.examType as ExamType,

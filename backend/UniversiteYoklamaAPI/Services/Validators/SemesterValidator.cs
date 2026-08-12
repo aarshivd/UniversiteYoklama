@@ -47,9 +47,7 @@ namespace UniversiteYoklamaAPI.Services.Validators
             ValidateExamRange("final", s.FinalStartDate, s.FinalEndDate, s.StartDate, s.EndDate, errors);
             ValidateExamRange("makeup", s.MakeupStartDate, s.MakeupEndDate, s.StartDate, s.EndDate, errors);
 
-            // 8. Term-AcademicYear tutarlılığı (Fall: Aug-Nov start; Spring: Jan-Apr start)
-            if (!IsTermConsistentWithStartMonth(s.Term, s.StartDate.Month))
-                errors.Add("semester.validation.termDateMismatch");
+            // 8. Term-AcademicYear tutarlılığı kaldırıldı (Kullanıcıya tarih seçme özgürlüğü sağlamak için)
 
             return errors.Count == 0
                 ? SemesterValidationResult.Success()
@@ -77,14 +75,5 @@ namespace UniversiteYoklamaAPI.Services.Validators
                 errors.Add($"semester.validation.{examKey}OutsideSemester");
         }
 
-        private static bool IsTermConsistentWithStartMonth(Term term, int month)
-        {
-            return term switch
-            {
-                Term.Fall => month >= 8 && month <= 11,
-                Term.Spring => month >= 1 && month <= 4,
-                _ => true
-            };
-        }
     }
 }

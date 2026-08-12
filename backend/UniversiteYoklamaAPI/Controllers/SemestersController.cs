@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
@@ -180,9 +180,8 @@ namespace UniversiteYoklamaAPI.Controllers
             return SemesterStatus.Active;
         }
 
-        // B5 helper: Semester â†’ SemesterDto mapping (in-memory, EF projection deÄŸil).
-        // TÃ¼m yeni alanlarÄ± (Term, StatusEnum, InstructionType, TeachingWeeks, threshold, break, audit) doldurur.
-        // Mevcut "Status" string field'Ä± backward-compat iÃ§in "Aktif"/"Gelecek"/"GeÃ§miÅŸ" dÃ¶ndÃ¼rÃ¼r.
+        // B5 helper: Semester → SemesterDto mapping (in-memory, EF projection değil).
+        // Mevcut "Status" string field’ı backward-compat için "Aktif"/"Gelecek"/"Geçmiş" döndürür.
         private static SemesterDto MapSemesterToDto(Semester s, int? courseCountOverride = null)
         {
             return new SemesterDto
@@ -196,7 +195,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 AcademicYear = s.AcademicYear,
                 IsActive = s.IsActive,
                 CourseCount = courseCountOverride ?? s.Courses?.Count(c => c.IsActive) ?? 0,
-                TotalWeeks = s.TeachingWeeks,
+                TotalWeeks = s.TotalWeeks,
                 Status = s.StatusString,
                 CreatedDate = s.CreatedDate,
                 DepartmentId = s.DepartmentId,
@@ -209,8 +208,6 @@ namespace UniversiteYoklamaAPI.Controllers
                 MakeupEndDate = s.MakeupEndDate,
                 Term = s.Term,
                 StatusEnum = s.Status,
-                InstructionType = s.InstructionType,
-                TeachingWeeks = s.TeachingWeeks,
                 UpdatedAt = s.UpdatedAt
             };
         }
@@ -299,7 +296,7 @@ namespace UniversiteYoklamaAPI.Controllers
                             AcademicYear = s.AcademicYear,
                             IsActive = s.IsActive,
                             CourseCount = s.Courses.Count(c => c.IsActive),
-                            TotalWeeks = s.TeachingWeeks,
+                            TotalWeeks = (int)Math.Ceiling((double)(s.EndDate - s.StartDate).TotalDays / 7.0),
                             Status = s.Status == Models.Enums.SemesterStatus.Active ? "Aktif"
                                    : s.Status == Models.Enums.SemesterStatus.Planned ? "Gelecek"
                                    : "GeÃ§miÅŸ",
@@ -314,8 +311,6 @@ namespace UniversiteYoklamaAPI.Controllers
                             MakeupEndDate = s.MakeupEndDate,
                             Term = s.Term,
                             StatusEnum = s.Status,
-                            InstructionType = s.InstructionType,
-                            TeachingWeeks = s.TeachingWeeks,
                             UpdatedAt = s.UpdatedAt
                         })
                         .ToListAsync();
@@ -382,7 +377,7 @@ namespace UniversiteYoklamaAPI.Controllers
                             AcademicYear = s.AcademicYear,
                             IsActive = s.IsActive,
                             CourseCount = s.Courses.Count(c => c.IsActive),
-                            TotalWeeks = s.TeachingWeeks,
+                            TotalWeeks = (int)Math.Ceiling((double)(s.EndDate - s.StartDate).TotalDays / 7.0),
                             Status = s.Status == Models.Enums.SemesterStatus.Active ? "Aktif"
                                    : s.Status == Models.Enums.SemesterStatus.Planned ? "Gelecek"
                                    : "GeÃ§miÅŸ",
@@ -397,8 +392,6 @@ namespace UniversiteYoklamaAPI.Controllers
                             MakeupEndDate = s.MakeupEndDate,
                             Term = s.Term,
                             StatusEnum = s.Status,
-                            InstructionType = s.InstructionType,
-                            TeachingWeeks = s.TeachingWeeks,
                             UpdatedAt = s.UpdatedAt
                         })
                         .FirstOrDefaultAsync();
@@ -573,10 +566,8 @@ namespace UniversiteYoklamaAPI.Controllers
                     FinalEndDate = createDto.FinalEndDate,
                     MakeupStartDate = createDto.MakeupStartDate,
                     MakeupEndDate = createDto.MakeupEndDate,
-                    // B5 fix: Yoklama-odaklÄ± yeni alanlar
+                    // Term ataması
                     Term = createDto.Term,
-                    InstructionType = createDto.InstructionType,
-                    TeachingWeeks = createDto.TeachingWeeks,
                     Status = ComputeInitialStatus(createDto.StartDate, createDto.EndDate)
                 };
 
@@ -683,10 +674,7 @@ namespace UniversiteYoklamaAPI.Controllers
                 semester.FinalEndDate = updateDto.FinalEndDate;
                 semester.MakeupStartDate = updateDto.MakeupStartDate;
                 semester.MakeupEndDate = updateDto.MakeupEndDate;
-                // B5 fix: Yoklama-odaklÄ± yeni alanlar
                 semester.Term = updateDto.Term;
-                semester.InstructionType = updateDto.InstructionType;
-                semester.TeachingWeeks = updateDto.TeachingWeeks;
                 // Audit (Faz 1 B2)
                 semester.UpdatedAt = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
                 semester.UpdatedBy = GetCurrentUserId();

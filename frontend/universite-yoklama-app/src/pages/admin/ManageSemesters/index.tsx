@@ -32,7 +32,7 @@ import { useManageSemesters } from './hooks/useManageSemesters';
 
 import type { Semester, SemesterFilters, CreateSemesterFormData } from './types';
 import { STATUS_OPTIONS, createSemesterSchema } from './types';
-import { Term, InstructionType } from '@/types/semester.types';
+import { Term } from '@/types/semester.types';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { FormField } from '@/components/molecules/FormField';
@@ -99,15 +99,11 @@ export default function ManageSemesters() {
       finalEndDate: '',
       makeupStartDate: '',
       makeupEndDate: '',
-      // Faz 1 B5 yoklama-odaklı default'lar (YÖK uyumlu)
       term: Term.Fall,
-      instructionType: InstructionType.Regular,
-      teachingWeeks: 14,
     },
   });
 
   const [showExamDates, setShowExamDates] = useState(false);
-  const [showAttendanceSettings, setShowAttendanceSettings] = useState(false);
 
   const handleOpenForm = (semester?: Semester) => {
 
@@ -115,9 +111,6 @@ export default function ManageSemesters() {
       setEditingSemester(semester);
       const hasExamDates = semester.midtermStartDate || semester.finalStartDate || semester.makeupStartDate;
       setShowExamDates(!!hasExamDates);
-      // Yoklama ayarları default değerlerinden farklıysa otomatik aç
-      const hasCustomAttendance = (semester.teachingWeeks ?? 14) !== 14;
-      setShowAttendanceSettings(hasCustomAttendance);
       reset({
         name: semester.name,
         startDate: semester.startDate.split('T')[0],
@@ -129,13 +122,10 @@ export default function ManageSemesters() {
         makeupStartDate: semester.makeupStartDate?.split('T')[0] || '',
         makeupEndDate: semester.makeupEndDate?.split('T')[0] || '',
         term: semester.term ?? Term.Fall,
-        instructionType: semester.instructionType ?? InstructionType.Regular,
-        teachingWeeks: semester.teachingWeeks ?? 14,
       });
     } else {
       setEditingSemester(null);
       setShowExamDates(false);
-      setShowAttendanceSettings(false);
       reset({
         name: '',
         startDate: '',
@@ -148,8 +138,6 @@ export default function ManageSemesters() {
         makeupStartDate: '',
         makeupEndDate: '',
         term: Term.Fall,
-        instructionType: InstructionType.Regular,
-        teachingWeeks: 14,
       });
     }
     setShowFormModal(true);
@@ -174,13 +162,6 @@ export default function ManageSemesters() {
         makeupEndDate: data.makeupEndDate || undefined,
       };
 
-      // Faz 1 B5 + Faz 3 F5: yoklama-odaklı yeni alanlar
-      const yoklamaFields = {
-        term: data.term,
-        instructionType: data.instructionType,
-        teachingWeeks: data.teachingWeeks,
-      };
-
       if (editingSemester) {
         await updateSemester({
           id: editingSemester.id,
@@ -189,7 +170,7 @@ export default function ManageSemesters() {
             startDate: data.startDate,
             endDate: data.endDate,
             ...examDates,
-            ...yoklamaFields,
+            term: data.term,
           },
         });
       } else {
@@ -199,7 +180,7 @@ export default function ManageSemesters() {
           endDate: data.endDate,
           isCurrent: data.isCurrent,
           ...examDates,
-          ...yoklamaFields,
+          term: data.term,
         });
       }
       handleCloseForm();
@@ -722,42 +703,7 @@ export default function ManageSemesters() {
             )}
           </div>
 
-          {/* F5 + F4 fix: Devam Yoklama Ayarları collapse — TeachingWeeks */}
-          <div className="border border-mtu-navy-100/50 dark:border-white/10 rounded-xl overflow-hidden">
-            <button
-              type="button"
-              onClick={() => setShowAttendanceSettings(!showAttendanceSettings)}
-              className="w-full flex items-center justify-between px-4 py-3 text-sm font-medium text-mtu-navy-700 dark:text-mtu-gray-200 hover:bg-mtu-navy-50/50 dark:hover:bg-white/5 transition-colors"
-            >
-              <div className="flex items-center gap-2">
-                <CheckCircle className="w-4 h-4 text-mtu-turquoise-500" />
-                <span>Devam & Yoklama Ayarları (YÖK)</span>
-              </div>
-              <ChevronDown className={cn('w-4 h-4 transition-transform duration-200', showAttendanceSettings && 'rotate-180')} />
-            </button>
 
-            {showAttendanceSettings && (
-              <div className="px-4 pb-4 space-y-4 border-t border-mtu-navy-100/50 dark:border-white/10 pt-4">
-                <p className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400">
-                  YÖK varsayılan: 14 hafta öğretim süresi.
-                  Senato kararı ile değiştirilebilir.
-                </p>
-
-                <div className="grid grid-cols-1 sm:grid-cols-1 gap-3">
-                  <FormField label="Öğretim Haftası" error={errors.teachingWeeks?.message}>
-                    <Input
-                      type="number"
-                      min={5}
-                      max={20}
-                      step={1}
-                      variant="glass-light"
-                      {...register('teachingWeeks', { valueAsNumber: true })}
-                    />
-                  </FormField>
-                </div>
-              </div>
-            )}
-          </div>
 
           <div className="flex justify-end gap-3 pt-4 border-t border-mtu-navy-100/50 dark:border-white/10">
             <Button type="button" variant="outline" onClick={handleCloseForm}>

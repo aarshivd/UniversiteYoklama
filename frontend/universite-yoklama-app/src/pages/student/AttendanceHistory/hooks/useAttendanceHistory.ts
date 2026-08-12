@@ -41,7 +41,8 @@ function mapBackendStatus(record: StudentAttendance): AttendanceStatus {
 }
 
 export function useAttendanceHistory(
-  studentId: number | undefined
+  studentId: number | undefined,
+  selectedSemesterId: number | null
 ): UseAttendanceHistoryResult {
   const [filter, setFilter] = useState<AttendanceHistoryFilter>({
     status: 'all',
@@ -53,8 +54,8 @@ export function useAttendanceHistory(
     error: recordsError,
     refetch,
   } = useQuery({
-    queryKey: ['student-attendance-history', studentId],
-    queryFn: () => attendanceApi.getStudentHistory(studentId!),
+    queryKey: ['student-attendance-history', studentId, selectedSemesterId],
+    queryFn: () => attendanceApi.getStudentHistory(studentId!, selectedSemesterId ?? undefined),
     enabled: !!studentId,
     staleTime: 30000,
   });

@@ -92,26 +92,28 @@ export default function AttendanceHistoryScreen() {
       </GlassCard>
       {topRisk && (
         <GlassCard style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 10,
-          paddingVertical: 10,
           borderColor: topRisk.kind === 'failed' ? colors.status.error.DEFAULT : colors.status.warning.DEFAULT,
           borderWidth: 1,
         }}>
-          <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: fs.small, fontWeight: fw.bold, color: topRisk.kind === 'failed' ? colors.status.error.DEFAULT : colors.status.warning.DEFAULT }}>
-              {topRisk.kind === 'failed' ? t('absence.failed') : t('absence.lastChance')}
-            </Text>
-            <Text style={{ fontSize: fs.small, color: colors.text.primary, marginTop: 2 }} numberOfLines={1}>
-              {topRisk.item.courseCode} — {topRisk.item.courseName}
-            </Text>
+          <View style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 10,
+          }}>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: fs.small, fontWeight: fw.bold, color: topRisk.kind === 'failed' ? colors.status.error.DEFAULT : colors.status.warning.DEFAULT }}>
+                {topRisk.kind === 'failed' ? t('absence.failed') : t('absence.lastChance')}
+              </Text>
+              <Text style={{ fontSize: fs.small, color: colors.text.primary, marginTop: 2 }} numberOfLines={1}>
+                {topRisk.item.courseCode} — {topRisk.item.courseName}
+              </Text>
+            </View>
+            {topRisk.item.theoreticalAbsenceLimit != null && (
+              <Text style={{ fontSize: fs.small, color: colors.text.tertiary, fontFamily: 'monospace' }}>
+                {topRisk.item.theoreticalAbsences}/{topRisk.item.theoreticalAbsenceLimit}
+              </Text>
+            )}
           </View>
-          {topRisk.item.theoreticalAbsenceLimit != null && (
-            <Text style={{ fontSize: fs.small, color: colors.text.tertiary, fontFamily: 'monospace' }}>
-              {topRisk.item.theoreticalAbsences}/{topRisk.item.theoreticalAbsenceLimit}
-            </Text>
-          )}
         </GlassCard>
       )}
     </View>

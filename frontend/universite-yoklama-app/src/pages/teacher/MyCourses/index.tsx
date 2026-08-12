@@ -8,7 +8,8 @@ import {
   BookOpen, List, CalendarDays, AlertTriangle, Info, Clock, MapPin, GraduationCap,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { useCurrentSemester } from '@/hooks/useSemesters';
+import { useSelectedSemester } from '@/hooks/useSemesters';
+import { SemesterSelector } from '@/components/molecules/SemesterSelector';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
@@ -36,7 +37,7 @@ export default function MyCourses() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [weekOffset, setWeekOffset] = useState(0);
 
-  const { currentSemester } = useCurrentSemester();
+  const { selectedSemester, selectedSemesterId, setSelectedSemesterId } = useSelectedSemester();
   const {
     filteredCourses,
     calendarSessions,
@@ -50,7 +51,7 @@ export default function MyCourses() {
     isLoading,
     error,
     refetch,
-  } = useTeacherCourses(user?.id);
+  } = useTeacherCourses(user?.id, selectedSemesterId, selectedSemester);
 
   const toggleCourse = (courseId: number) => {
     setExpandedCourseId(prev => prev === courseId ? null : courseId);
@@ -112,7 +113,6 @@ export default function MyCourses() {
       animate={{ opacity: 1 }}
       className="space-y-6"
     >
-      {}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
           <div className="p-2.5 rounded-xl bg-gradient-to-br from-mtu-turquoise-500 to-mtu-navy-600 text-white shadow-lg shadow-mtu-turquoise-500/25 shrink-0">
@@ -126,6 +126,13 @@ export default function MyCourses() {
               {t('teacher.myScheduleDesc')}
             </p>
           </div>
+        </div>
+        <div className="flex items-center gap-3 shrink-0">
+          <SemesterSelector
+            value={selectedSemesterId}
+            onChange={setSelectedSemesterId}
+            showCurrentBadge
+          />
         </div>
 
         {}
@@ -292,7 +299,7 @@ export default function MyCourses() {
             <TeacherWeeklyCalendar
               sessions={calendarSessions as TeacherCalendarSession[]}
               examSessions={examCalendarSessions as TeacherCalendarSession[]}
-              semester={currentSemester}
+              semester={selectedSemester}
               onSessionClick={handleCalendarSessionClick}
               weekOffset={weekOffset}
               onWeekChange={setWeekOffset}

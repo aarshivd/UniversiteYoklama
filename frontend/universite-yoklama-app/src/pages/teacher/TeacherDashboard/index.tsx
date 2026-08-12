@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { RefreshCw, Play, Calendar } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { SemesterSelector } from '@/components/molecules/SemesterSelector';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
@@ -101,15 +102,23 @@ export default function TeacherDashboard() {
       animate="visible"
       className="space-y-6"
     >
-      {}
+      {/* Semester Selector Header */}
+      {hasSemesters && (
+        <motion.div variants={itemVariants} className="flex justify-end">
+          <SemesterSelector
+            value={selectedSemesterId}
+            onChange={setSelectedSemesterId}
+            showCurrentBadge
+          />
+        </motion.div>
+      )}
+
+      {/* Welcome Section */}
       <motion.div variants={itemVariants}>
         <WelcomeBanner
           userName={userName}
           departmentName={departmentName}
           reducedMotion={reducedMotion}
-          selectedSemesterId={selectedSemesterId}
-          setSelectedSemesterId={setSelectedSemesterId}
-          hasSemesters={hasSemesters}
         />
       </motion.div>
 

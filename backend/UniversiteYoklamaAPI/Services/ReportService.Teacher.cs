@@ -230,7 +230,7 @@ namespace UniversiteYoklamaAPI.Services
             int teacherId, ReportFilterDto? filter = null, int? departmentId = null)
         {
             var coursesQuery = _context.Courses
-                .Where(c => c.TeacherId == teacherId && c.IsActive);
+                .Where(c => c.TeacherId == teacherId && c.IsActive && (filter != null && filter.SemesterId.HasValue ? c.SemesterId == filter.SemesterId.Value : c.Semester!.IsCurrent));
 
             if (departmentId.HasValue)
             {
@@ -271,7 +271,7 @@ namespace UniversiteYoklamaAPI.Services
                     .ThenInclude(st => st.Classroom)
                 .Include(c => c.SingleSessions)
                     .ThenInclude(ss => ss.Classroom)
-                .Where(c => c.TeacherId == teacherId && c.IsActive);
+                .Where(c => c.TeacherId == teacherId && c.IsActive && (filter != null && filter.SemesterId.HasValue ? c.SemesterId == filter.SemesterId.Value : c.Semester!.IsCurrent));
 
             if (departmentId.HasValue)
             {
@@ -416,7 +416,7 @@ namespace UniversiteYoklamaAPI.Services
             var coursesQuery = _context.Courses
                 .Include(c => c.StudentCourses)
                     .ThenInclude(sc => sc.Student)
-                .Where(c => c.TeacherId == teacherId && c.IsActive);
+                .Where(c => c.TeacherId == teacherId && c.IsActive && (filter != null && filter.SemesterId.HasValue ? c.SemesterId == filter.SemesterId.Value : c.Semester!.IsCurrent));
 
             if (departmentId.HasValue)
             {

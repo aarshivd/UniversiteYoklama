@@ -2271,11 +2271,6 @@ namespace UniversiteYoklamaAPI.Migrations
                     b.Property<DateTime?>("FinalStartDate")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("InstructionType")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int")
-                        .HasDefaultValue(1);
-
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
@@ -2316,11 +2311,6 @@ namespace UniversiteYoklamaAPI.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
                         .HasDefaultValue(1);
-
-                    b.Property<int>("TeachingWeeks")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int")
-                        .HasDefaultValue(14);
 
                     b.Property<int>("Term")
                         .ValueGeneratedOnAdd()
@@ -2367,8 +2357,6 @@ namespace UniversiteYoklamaAPI.Migrations
                             t.HasCheckConstraint("CK_Semesters_MidtermRange", "[MidtermStartDate] IS NULL OR [MidtermEndDate] IS NULL OR [MidtermStartDate] < [MidtermEndDate]");
 
                             t.HasCheckConstraint("CK_Semesters_NoDeletedCurrent", "NOT ([IsCurrent] = 1 AND [IsActive] = 0)");
-
-                            t.HasCheckConstraint("CK_Semesters_TeachingWeeks", "[TeachingWeeks] BETWEEN 5 AND 20");
                         });
                 });
 

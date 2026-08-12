@@ -9,23 +9,23 @@ namespace UniversiteYoklamaAPI.Services
     {
         Task<(bool HasConflict, string Message)> CheckTeacherConflictAsync(
             int teacherId, int dayOfWeek, TimeSpan startTime, TimeSpan endTime,
-            int? excludeCourseId = null, int? excludeSessionTemplateId = null);
+            int targetSemesterId, int? excludeCourseId = null, int? excludeSessionTemplateId = null);
             
         Task<(bool HasConflict, string Message)> CheckClassroomConflictAsync(
             int classroomId, int dayOfWeek, TimeSpan startTime, TimeSpan endTime,
-            int? excludeCourseId = null, int? excludeSessionTemplateId = null);
+            int targetSemesterId, int? excludeCourseId = null, int? excludeSessionTemplateId = null);
             
         Task<(bool HasConflict, string Message)> CheckSingleSessionTeacherConflictAsync(
             int teacherId, DateTime startDateTime, DateTime endDateTime,
-            int? excludeCourseId = null, int? excludeSingleSessionId = null);
+            int targetSemesterId, int? excludeCourseId = null, int? excludeSingleSessionId = null);
             
         Task<(bool HasConflict, string Message)> CheckSingleSessionClassroomConflictAsync(
             int classroomId, DateTime startDateTime, DateTime endDateTime,
-            int? excludeCourseId = null, int? excludeSingleSessionId = null);
+            int targetSemesterId, int? excludeCourseId = null, int? excludeSingleSessionId = null);
             
         Task<(bool HasConflict, string Message)> CheckAttendanceSessionConflictAsync(
             int teacherId, int classroomId, DateTime startDateTime, DateTime endDateTime,
-            int? excludeCourseId = null);
+            int targetSemesterId, int? excludeCourseId = null);
     }
 
     public class ScheduleConflictService : IScheduleConflictService
@@ -43,12 +43,13 @@ namespace UniversiteYoklamaAPI.Services
 
         public async Task<(bool HasConflict, string Message)> CheckTeacherConflictAsync(
             int teacherId, int dayOfWeek, TimeSpan startTime, TimeSpan endTime,
-            int? excludeCourseId = null, int? excludeSessionTemplateId = null)
+            int targetSemesterId, int? excludeCourseId = null, int? excludeSessionTemplateId = null)
         {
             var conflictingTemplate = await _context.SessionTemplates
                 .Include(st => st.Course)
                 .Include(st => st.Classroom)
                 .Where(st => st.Course.TeacherId == teacherId &&
+                            st.Course.SemesterId == targetSemesterId &&
                             st.DayOfWeek == dayOfWeek &&
                             st.IsActive &&
                             st.Course.IsActive &&
@@ -72,13 +73,14 @@ namespace UniversiteYoklamaAPI.Services
 
         public async Task<(bool HasConflict, string Message)> CheckClassroomConflictAsync(
             int classroomId, int dayOfWeek, TimeSpan startTime, TimeSpan endTime,
-            int? excludeCourseId = null, int? excludeSessionTemplateId = null)
+            int targetSemesterId, int? excludeCourseId = null, int? excludeSessionTemplateId = null)
         {
             var conflictingTemplate = await _context.SessionTemplates
                 .Include(st => st.Course)
                     .ThenInclude(c => c.Teacher)
                 .Include(st => st.Classroom)
                 .Where(st => st.ClassroomId == classroomId &&
+                            st.Course.SemesterId == targetSemesterId &&
                             st.DayOfWeek == dayOfWeek &&
                             st.IsActive &&
                             st.Course.IsActive &&
@@ -105,7 +107,7 @@ namespace UniversiteYoklamaAPI.Services
 
         public async Task<(bool HasConflict, string Message)> CheckSingleSessionTeacherConflictAsync(
             int teacherId, DateTime startDateTime, DateTime endDateTime,
-            int? excludeCourseId = null, int? excludeSingleSessionId = null)
+            int targetSemesterId, int? excludeCourseId = null, int? excludeSingleSessionId = null)
         {
             var dayOfWeek = (int)startDateTime.DayOfWeek;
             var timeStart = startDateTime.TimeOfDay;
@@ -116,6 +118,7 @@ namespace UniversiteYoklamaAPI.Services
                 .Include(st => st.Course)
                 .Include(st => st.Classroom)
                 .Where(st => st.Course.TeacherId == teacherId &&
+                            st.Course.SemesterId == targetSemesterId &&
                             st.DayOfWeek == dayOfWeek &&
                             st.IsActive &&
                             st.Course.IsActive &&
@@ -175,6 +178,7 @@ namespace UniversiteYoklamaAPI.Services
                            !o.IsCancelled &&
                            o.SessionTemplate.IsActive &&
                            o.SessionTemplate.Course.IsActive &&
+                           o.SessionTemplate.Course.SemesterId == targetSemesterId &&
                            o.SessionTemplate.Course.TeacherId != teacherId &&
                            (!excludeCourseId.HasValue || o.SessionTemplate.CourseId != excludeCourseId.Value))
                 .ToListAsync();
@@ -199,6 +203,7 @@ namespace UniversiteYoklamaAPI.Services
                 .Include(ss => ss.Course)
                 .Include(ss => ss.Classroom)
                 .Where(ss => (ss.TeacherId == teacherId || (ss.TeacherId == null && ss.Course.TeacherId == teacherId)) &&
+                            ss.Course.SemesterId == targetSemesterId &&
                             ss.IsActive &&
                             ss.Course.IsActive &&
                             (!excludeCourseId.HasValue || ss.CourseId != excludeCourseId.Value) &&
@@ -222,6 +227,7 @@ namespace UniversiteYoklamaAPI.Services
                 .Include(ats => ats.Course)
                 .Include(ats => ats.Classroom)
                 .Where(ats => ats.TeacherId == teacherId &&
+                             ats.Course.SemesterId == targetSemesterId &&
                              ats.IsActive &&
                              ats.StartTime.Date == startDateTime.Date &&
                              ats.StartTime < endDateTime && ats.EndTime > startDateTime)
@@ -243,7 +249,7 @@ namespace UniversiteYoklamaAPI.Services
 
         public async Task<(bool HasConflict, string Message)> CheckSingleSessionClassroomConflictAsync(
             int classroomId, DateTime startDateTime, DateTime endDateTime,
-            int? excludeCourseId = null, int? excludeSingleSessionId = null)
+            int targetSemesterId, int? excludeCourseId = null, int? excludeSingleSessionId = null)
         {
             var dayOfWeek = (int)startDateTime.DayOfWeek;
             var timeStart = startDateTime.TimeOfDay;
@@ -255,6 +261,7 @@ namespace UniversiteYoklamaAPI.Services
                     .ThenInclude(c => c.Teacher)
                 .Include(st => st.Classroom)
                 .Where(st => st.ClassroomId == classroomId &&
+                            st.Course.SemesterId == targetSemesterId &&
                             st.DayOfWeek == dayOfWeek &&
                             st.IsActive &&
                             st.Course.IsActive &&
@@ -321,6 +328,7 @@ namespace UniversiteYoklamaAPI.Services
                            !o.IsCancelled &&
                            o.SessionTemplate.IsActive &&
                            o.SessionTemplate.Course.IsActive &&
+                           o.SessionTemplate.Course.SemesterId == targetSemesterId &&
                            o.SessionTemplate.ClassroomId != classroomId &&
                            (!excludeCourseId.HasValue || o.SessionTemplate.CourseId != excludeCourseId.Value))
                 .ToListAsync();
@@ -350,6 +358,7 @@ namespace UniversiteYoklamaAPI.Services
                     .ThenInclude(c => c.Teacher)
                 .Include(ss => ss.Classroom)
                 .Where(ss => ss.ClassroomId == classroomId &&
+                            ss.Course.SemesterId == targetSemesterId &&
                             ss.IsActive &&
                             ss.Course.IsActive &&
                             (!excludeCourseId.HasValue || ss.CourseId != excludeCourseId.Value) &&
@@ -377,6 +386,7 @@ namespace UniversiteYoklamaAPI.Services
                     .ThenInclude(c => c.Teacher)
                 .Include(ats => ats.Classroom)
                 .Where(ats => ats.ClassroomId == classroomId &&
+                             ats.Course.SemesterId == targetSemesterId &&
                              ats.IsActive &&
                              ats.StartTime.Date == startDateTime.Date &&
                              ats.StartTime < endDateTime && ats.EndTime > startDateTime)
@@ -401,17 +411,17 @@ namespace UniversiteYoklamaAPI.Services
 
         public async Task<(bool HasConflict, string Message)> CheckAttendanceSessionConflictAsync(
             int teacherId, int classroomId, DateTime startDateTime, DateTime endDateTime,
-            int? excludeCourseId = null)
+            int targetSemesterId, int? excludeCourseId = null)
         {
             var teacherConflict = await CheckSingleSessionTeacherConflictAsync(
-                teacherId, startDateTime, endDateTime, excludeCourseId);
+                teacherId, startDateTime, endDateTime, targetSemesterId, excludeCourseId);
             if (teacherConflict.HasConflict)
             {
                 return teacherConflict;
             }
 
             var classroomConflict = await CheckSingleSessionClassroomConflictAsync(
-                classroomId, startDateTime, endDateTime, excludeCourseId);
+                classroomId, startDateTime, endDateTime, targetSemesterId, excludeCourseId);
             if (classroomConflict.HasConflict)
             {
                 return classroomConflict;

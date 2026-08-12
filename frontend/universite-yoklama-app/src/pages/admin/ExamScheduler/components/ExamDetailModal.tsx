@@ -18,6 +18,7 @@ import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 
 import { EXAM_TYPE_CONFIG } from '../types';
+import { formatTime } from '@/utils/formatters';
 import type { ExamSession } from '@/types/exam.types';
 
 
@@ -69,8 +70,8 @@ export default function ExamDetailModal({
 
   const formatTimeRange = (): string => {
   
-    const start = exam.startTime?.slice(0, 5) || '';
-    const end = exam.endTime?.slice(0, 5) || '';
+    const start = formatTime(exam.startDateTime) || exam.startTime?.slice(0, 5) || '';
+    const end = formatTime(exam.endDateTime) || exam.endTime?.slice(0, 5) || '';
     if (start && end) return `${start} - ${end}`;
     return '';
   };

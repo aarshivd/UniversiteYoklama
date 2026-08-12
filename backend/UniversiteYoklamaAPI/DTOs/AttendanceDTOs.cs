@@ -168,10 +168,10 @@ namespace UniversiteYoklamaAPI.DTOs
     public class QrCodeDataDto
     {
         public int SessionId { get; set; }
-        public int CourseId { get; set; }
-        public required string SessionCode { get; set; }
-        public DateTime Timestamp { get; set; }
-        public required string Token { get; set; }
+        public int? CourseId { get; set; }
+        public string? SessionCode { get; set; }
+        public DateTime? Timestamp { get; set; }
+        public string? Token { get; set; }
     }
 
     public class AttendanceRecordDto

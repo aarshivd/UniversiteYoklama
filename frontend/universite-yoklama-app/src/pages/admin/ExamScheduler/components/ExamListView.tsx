@@ -18,6 +18,7 @@ import { Spinner } from '@/components/atoms/Spinner';
 import { ConfirmModal } from '@/components/organisms/Modal';
 import { useExamScheduler } from '../hooks/useExamScheduler';
 import { EXAM_TYPE_CONFIG } from '../types';
+import { formatTime } from '@/utils/formatters';
 import CreateExamModal from './CreateExamModal';
 import EditExamModal from './EditExamModal';
 import ExamDetailModal from './ExamDetailModal';
@@ -114,8 +115,8 @@ export default function ExamListView({
 
   const formatTimeRange = (exam: ExamSession): string => {
   
-    const start = exam.startTime?.slice(0, 5) || '';
-    const end = exam.endTime?.slice(0, 5) || '';
+    const start = formatTime(exam.startDateTime) || exam.startTime?.slice(0, 5) || '';
+    const end = formatTime(exam.endDateTime) || exam.endTime?.slice(0, 5) || '';
     if (start && end) return `${start} - ${end}`;
     return '';
   };

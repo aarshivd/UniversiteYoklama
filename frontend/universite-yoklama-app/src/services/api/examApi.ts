@@ -57,6 +57,7 @@ export const examApi = {
     classroomId: number;
     startDateTime: string;
     endDateTime: string;
+    semesterId: number;
     excludeId?: number;
   }): Promise<ConflictCheckResult> {
     const qp = new URLSearchParams();
@@ -64,6 +65,7 @@ export const examApi = {
     qp.append('classroomId', params.classroomId.toString());
     qp.append('startDateTime', params.startDateTime);
     qp.append('endDateTime', params.endDateTime);
+    qp.append('semesterId', params.semesterId.toString());
     if (params.excludeId) qp.append('excludeId', params.excludeId.toString());
 
     const { data } = await apiClient.get<ApiResponse<ConflictCheckResult>>(

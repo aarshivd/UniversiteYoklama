@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
@@ -457,13 +457,13 @@ namespace UniversiteYoklamaAPI.Controllers
 
         [HttpGet("my-excuses")]
         [Authorize(Roles = "Student")]
-        public async Task<ActionResult<ApiResponseDto<List<ExcuseDto>>>> GetMyExcuses()
+        public async Task<ActionResult<ApiResponseDto<List<ExcuseDto>>>> GetMyExcuses([FromQuery] int? semesterId = null)
         {
             try
             {
                 var studentId = GetCurrentUserId();
 
-                var excuses = await _context.Excuses
+                var query = _context.Excuses
                     .Include(e => e.Student)
                     .Include(e => e.AttendanceRecord)
                         .ThenInclude(ar => ar!.Session)
@@ -472,7 +472,14 @@ namespace UniversiteYoklamaAPI.Controllers
                     .Include(e => e.AttendanceRecord!.Session!.Classroom)
                     .Include(e => e.Reviewer)
                     .Include(e => e.Files)
-                    .Where(e => e.StudentId == studentId)
+                    .Where(e => e.StudentId == studentId);
+
+                if (semesterId.HasValue)
+                {
+                    query = query.Where(e => e.AttendanceRecord!.Session!.Course!.SemesterId == semesterId.Value);
+                }
+
+                var excuses = await query
                     .OrderByDescending(e => e.SubmittedAt)
                     .ToListAsync();
 

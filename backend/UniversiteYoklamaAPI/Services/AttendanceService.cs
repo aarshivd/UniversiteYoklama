@@ -149,8 +149,8 @@ namespace UniversiteYoklamaAPI.Services
                     BuildingName = classroom.BuildingName,
                     SessionCode = existingSession.SessionCode,
                     QrCodeData = existingSession.QrCodeData,
-                    StartTime = DateTime.SpecifyKind(existingSession.StartTime, DateTimeKind.Utc),
-                    EndTime = DateTime.SpecifyKind(existingSession.EndTime, DateTimeKind.Utc),
+                    StartTime = existingSession.StartTime,
+                    EndTime = existingSession.EndTime,
                     ValidityDuration = existingSession.CodeValidityDuration,
                     IsActive = true,
                     AttendeeCount = existingSession.AttendanceRecords.Count,
@@ -292,7 +292,7 @@ namespace UniversiteYoklamaAPI.Services
             }
 
             var conflictCheck = await _conflictService.CheckAttendanceSessionConflictAsync(
-                teacherId, classroomId, sessionStart, sessionEnd, courseId);
+                teacherId, classroomId, sessionStart, sessionEnd, course.SemesterId, courseId);
             if (conflictCheck.HasConflict)
             {
                 throw new InvalidOperationException(conflictCheck.Message);
@@ -386,8 +386,8 @@ namespace UniversiteYoklamaAPI.Services
                     BuildingName = classroom?.BuildingName ?? "",
                     SessionCode = existingSession.SessionCode,
                     QrCodeData = existingSession.QrCodeData,
-                    StartTime = DateTime.SpecifyKind(existingSession.StartTime, DateTimeKind.Utc),
-                    EndTime = DateTime.SpecifyKind(existingSession.EndTime, DateTimeKind.Utc),
+                    StartTime = existingSession.StartTime,
+                    EndTime = existingSession.EndTime,
                     ValidityDuration = existingSession.CodeValidityDuration,
                     IsActive = true,
                     AttendeeCount = existingSession.AttendanceRecords.Count,
@@ -409,7 +409,7 @@ namespace UniversiteYoklamaAPI.Services
             }
 
             var conflictCheck = await _conflictService.CheckAttendanceSessionConflictAsync(
-                teacherId, examSession.ClassroomId, examStartTime, examEndTime, examSession.CourseId);
+                teacherId, examSession.ClassroomId, examStartTime, examEndTime, examSession.SemesterId, examSession.CourseId);
             if (conflictCheck.HasConflict)
             {
                 throw new InvalidOperationException(conflictCheck.Message);
@@ -605,12 +605,21 @@ namespace UniversiteYoklamaAPI.Services
                     throw new System.Security.SecurityException("QR HMAC imza doÄŸrulamasÄ± baÅŸarÄ±sÄ±z.");
                 }
 
-                var qrData = JsonSerializer.Deserialize<QrCodeDataDto>(payload);
+                var jsonOptions = new JsonSerializerOptions
+                {
+                    PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+                };
+
+                var qrData = JsonSerializer.Deserialize<QrCodeDataDto>(payload, jsonOptions);
                 return qrData ?? throw new ArgumentException("QR payload parse edilemedi.");
             }
 
             _logger.LogWarning("Ä°mzasÄ±z QR kod alÄ±ndÄ± â€” geÃ§iÅŸ dÃ¶nemi uyumluluk modu aktif.");
-            var legacyData = JsonSerializer.Deserialize<QrCodeDataDto>(qrCodeData);
+            var legacyOptions = new JsonSerializerOptions
+            {
+                PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+            };
+            var legacyData = JsonSerializer.Deserialize<QrCodeDataDto>(qrCodeData, legacyOptions);
             return legacyData ?? throw new ArgumentException("QR veri parse edilemedi.");
         }
 
@@ -645,8 +654,9 @@ namespace UniversiteYoklamaAPI.Services
                 _logger.LogWarning("QR HMAC doÄŸrulama baÅŸarÄ±sÄ±z: {Message}, StudentId: {StudentId}", ex.Message, studentId);
                 throw new ArgumentException("QR kod bÃ¼tÃ¼nlÃ¼k doÄŸrulamasÄ± baÅŸarÄ±sÄ±z. GeÃ§ersiz veya deÄŸiÅŸtirilmiÅŸ QR kod.");
             }
-            catch
+            catch (Exception ex)
             {
+                _logger.LogError(ex, "QR kod doÄŸrulama sÄ±rasÄ±nda hata oluÅŸtu. StudentId: {StudentId}, QRData: {QRData}", studentId, submitDto.QrCodeData);
                 throw new ArgumentException("GeÃ§ersiz QR kod verisi.");
             }
 
@@ -748,16 +758,6 @@ namespace UniversiteYoklamaAPI.Services
                 await _context.SaveChangesAsync();
             }
 
-            if (!isValidLocation)
-            {
-                _logger.LogWarning(
-                    "Failed attendance attempt: StudentId={StudentId}, SessionId={SessionId}, Distance={Distance}m, Tolerance={Tolerance}m",
-                    studentId, session.Id, distance, session.Classroom.Tolerance);
-
-                throw new InvalidOperationException(
-                    $"Konumunuz sÄ±nÄ±ftan {distance:F0} metre uzakta. " +
-                    $"Tolerans: {session.Classroom.Tolerance} metre.");
-            }
 
             var locationMocked = submitDto.LocationMocked == true;
             if (locationMocked)
@@ -858,8 +858,8 @@ namespace UniversiteYoklamaAPI.Services
                     .OrderBy(s => s.StartTime)
                     .Select(s => new BlockTimeRangeDto
                     {
-                        StartTime = DateTime.SpecifyKind(s.StartTime, DateTimeKind.Utc),
-                        EndTime = DateTime.SpecifyKind(s.EndTime, DateTimeKind.Utc)
+                        StartTime = s.StartTime,
+                        EndTime = s.EndTime
                     })
                     .ToListAsync();
                 blockTimeRanges = memberSessions;
@@ -943,7 +943,7 @@ namespace UniversiteYoklamaAPI.Services
             }).ToList();
         }
 
-        public async Task<List<AttendanceSessionDto>> GetTeacherCoursesWithStatusAsync(int teacherId)
+        public async Task<List<AttendanceSessionDto>> GetTeacherCoursesWithStatusAsync(int teacherId, int? semesterId = null)
         {
             var result = new List<AttendanceSessionDto>();
             var now = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
@@ -956,7 +956,7 @@ namespace UniversiteYoklamaAPI.Services
                     .ThenInclude(st => st.Classroom)
                 .Include(c => c.SingleSessions.Where(ss => ss.IsActive))
                     .ThenInclude(ss => ss.Classroom)
-                .Where(c => c.TeacherId == teacherId && c.IsActive)
+                .Where(c => c.TeacherId == teacherId && c.IsActive && (semesterId.HasValue ? c.SemesterId == semesterId.Value : c.Semester!.IsCurrent))
                 .ToListAsync();
 
             var todayActiveSessions = await _context.AttendanceSessions
@@ -1284,45 +1284,60 @@ namespace UniversiteYoklamaAPI.Services
             };
         }
 
-
-        public async Task<List<UpcomingSessionDto>> GetUpcomingSessionsAsync(int teacherId)
+        public async Task<List<UpcomingSessionDto>> GetUpcomingSessionsAsync(int userId, string userRole, int? semesterId = null)
         {
             var now = GetLocalNow();
             var today = now.Date;
             var currentDayOfWeek = (int)now.DayOfWeek;
             var currentTime = TimeOnly.FromDateTime(now);
 
-            var utcNow = UniversiteYoklamaAPI.Helpers.TimeHelper.Now;
-
-            var turkeyOffset = _timeService.GetUtcOffset();
-            var todayStartInUtc = today.Add(-turkeyOffset);
-            var todayEndInUtc = todayStartInUtc.AddDays(1);
+            var todayStart = today;
+            var todayEnd = today.AddDays(1);
 
             var courses = await _context.Courses
                 .Include(c => c.SessionTemplates.Where(st => st.IsActive))
                     .ThenInclude(st => st.Classroom)
                 .Include(c => c.SingleSessions.Where(ss => ss.IsActive &&
-                    ss.StartDateTime >= todayStartInUtc && ss.StartDateTime < todayEndInUtc))
+                    ss.StartDateTime >= todayStart && ss.StartDateTime < todayEnd))
                     .ThenInclude(ss => ss.Classroom)
                 .Include(c => c.ExamSessions.Where(es => es.IsActive &&
-                    es.StartDateTime >= todayStartInUtc && es.StartDateTime < todayEndInUtc))
-                .Where(c => c.TeacherId == teacherId && c.IsActive)
+                    es.StartDateTime >= todayStart && es.StartDateTime < todayEnd))
+                .Where(c => c.IsActive && (semesterId.HasValue ? c.SemesterId == semesterId.Value : c.Semester!.IsCurrent))
+                .Where(c => userRole == "Teacher" ? c.TeacherId == userId : c.StudentCourses.Any(sc => sc.StudentId == userId && sc.IsActive))
                 .ToListAsync();
 
-            var todayActiveSessions = await _context.AttendanceSessions
+            var todayActiveSessionsQuery = _context.AttendanceSessions
                 .Where(s => s.IsActive &&
-                           s.StartTime >= todayStartInUtc &&
-                           s.StartTime < todayEndInUtc &&
-                           s.EndTime > utcNow &&
-                           s.TeacherId == teacherId)
-                .ToListAsync();
+                           s.StartTime >= todayStart &&
+                           s.StartTime < todayEnd &&
+                           s.EndTime > now);
 
-            var todayFinalizedSessions = await _context.AttendanceSessions
+            if (userRole == "Teacher")
+            {
+                todayActiveSessionsQuery = todayActiveSessionsQuery.Where(s => s.TeacherId == userId);
+            }
+            else if (userRole == "Student")
+            {
+                todayActiveSessionsQuery = todayActiveSessionsQuery.Where(s => s.Course != null && s.Course.StudentCourses.Any(sc => sc.StudentId == userId && sc.IsActive));
+            }
+
+            var todayActiveSessions = await todayActiveSessionsQuery.ToListAsync();
+
+            var todayFinalizedSessionsQuery = _context.AttendanceSessions
                 .Where(s => s.IsFinalized &&
-                           s.StartTime >= todayStartInUtc &&
-                           s.StartTime < todayEndInUtc &&
-                           s.TeacherId == teacherId)
-                .ToListAsync();
+                           s.StartTime >= todayStart &&
+                           s.StartTime < todayEnd);
+
+            if (userRole == "Teacher")
+            {
+                todayFinalizedSessionsQuery = todayFinalizedSessionsQuery.Where(s => s.TeacherId == userId);
+            }
+            else if (userRole == "Student")
+            {
+                todayFinalizedSessionsQuery = todayFinalizedSessionsQuery.Where(s => s.Course != null && s.Course.StudentCourses.Any(sc => sc.StudentId == userId && sc.IsActive));
+            }
+
+            var todayFinalizedSessions = await todayFinalizedSessionsQuery.ToListAsync();
 
             var result = new List<UpcomingSessionDto>();
 
@@ -1339,36 +1354,36 @@ namespace UniversiteYoklamaAPI.Services
                 {
                     if (template.Classroom == null) continue;
 
-                    var templateStartTime = TimeOnly.FromTimeSpan(template.StartTime);
-                    var templateEndTime = TimeOnly.FromTimeSpan(template.EndTime);
-
-                    var templateStartUtc = today.Add(template.StartTime).Add(-turkeyOffset);
-                    var templateEndUtc = today.Add(template.EndTime).Add(-turkeyOffset);
-
-                    var earliestStart = templateStartTime.AddMinutes(-30);
-
                     var sessionDateTime = today.Add(template.StartTime);
+                    var sessionEndDateTime = today.Add(template.EndTime);
+                    if (sessionEndDateTime < sessionDateTime) sessionEndDateTime = sessionEndDateTime.AddDays(1);
+
+                    var templateStart = sessionDateTime;
+                    var templateEnd = sessionEndDateTime;
+
+                    var earliestStartDateTime = sessionDateTime.AddMinutes(-30);
+
                     var minutesUntilStart = (sessionDateTime - now).TotalMinutes;
 
                     var activeSession = todayActiveSessions.FirstOrDefault(s =>
                         s.CourseId == course.Id &&
                         s.ClassroomId == template.ClassroomId &&
-                        s.StartTime >= templateStartUtc.AddMinutes(-30) &&
-                        s.StartTime <= templateEndUtc);
+                        s.StartTime >= templateStart.AddMinutes(-30) &&
+                        s.StartTime <= templateEnd);
 
                     var finalizedSession = todayFinalizedSessions.FirstOrDefault(s =>
                         s.CourseId == course.Id &&
                         s.ClassroomId == template.ClassroomId &&
-                        s.StartTime >= templateStartUtc.AddMinutes(-30) &&
-                        s.StartTime <= templateEndUtc);
+                        s.StartTime >= templateStart.AddMinutes(-30) &&
+                        s.StartTime <= templateEnd);
 
-                    var canStart = currentTime >= earliestStart &&
-                                   currentTime <= templateEndTime &&
+                    var canStart = now >= earliestStartDateTime &&
+                                   now <= sessionEndDateTime &&
                                    activeSession == null &&
                                    finalizedSession == null;
 
-                    if (currentTime > templateEndTime && activeSession == null && finalizedSession == null)
-                        continue;
+                    // if (now > sessionEndDateTime && activeSession == null && finalizedSession == null)
+                    //     continue;
 
                     var blockedSession = activeSession ?? finalizedSession;
                     var isBlockMember = blockedSession?.BlockGroupId != null;
@@ -1386,9 +1401,9 @@ namespace UniversiteYoklamaAPI.Services
                         Latitude = template.Classroom.Latitude,
                         Longitude = template.Classroom.Longitude,
                         SessionType = template.SessionType,
-                        StartTime = templateStartTime.ToString("HH:mm"),
-                        EndTime = templateEndTime.ToString("HH:mm"),
-                        DurationMinutes = (int)(template.EndTime - template.StartTime).TotalMinutes,
+                        StartTime = sessionDateTime.ToString("HH:mm"),
+                        EndTime = sessionEndDateTime.ToString("HH:mm"),
+                        DurationMinutes = (int)(sessionEndDateTime - sessionDateTime).TotalMinutes,
                         Tolerance = template.Classroom.Tolerance,
                         CanStart = canStartFinal,
                         MinutesUntilStart = minutesUntilStart,
@@ -1408,33 +1423,31 @@ namespace UniversiteYoklamaAPI.Services
 
                     var singleStartLocal = _timeService.ToLocalTime(single.StartDateTime);
                     var singleEndLocal = _timeService.ToLocalTime(single.EndDateTime);
-                    var singleStartTime = TimeOnly.FromDateTime(singleStartLocal);
-                    var singleEndTime = TimeOnly.FromDateTime(singleEndLocal);
-                    var earliestStart = singleStartTime.AddMinutes(-30);
+                    var earliestStartDateTime = singleStartLocal.AddMinutes(-30);
                     var minutesUntilStart = (singleStartLocal - now).TotalMinutes;
 
-                    var singleStartUtc = single.StartDateTime;
-                    var singleEndUtc = single.EndDateTime;
+                    var singleStart = single.StartDateTime;
+                    var singleEnd = single.EndDateTime;
 
                     var activeSession = todayActiveSessions.FirstOrDefault(s =>
                         s.CourseId == course.Id &&
                         s.ClassroomId == single.ClassroomId &&
-                        s.StartTime >= singleStartUtc.AddMinutes(-30) &&
-                        s.StartTime <= singleEndUtc);
+                        s.StartTime >= singleStart.AddMinutes(-30) &&
+                        s.StartTime <= singleEnd);
 
                     var finalizedSession = todayFinalizedSessions.FirstOrDefault(s =>
                         s.CourseId == course.Id &&
                         s.ClassroomId == single.ClassroomId &&
-                        s.StartTime >= singleStartUtc.AddMinutes(-30) &&
-                        s.StartTime <= singleEndUtc);
+                        s.StartTime >= singleStart.AddMinutes(-30) &&
+                        s.StartTime <= singleEnd);
 
-                    var canStart = currentTime >= earliestStart &&
-                                   currentTime <= singleEndTime &&
+                    var canStart = now >= earliestStartDateTime &&
+                                   now <= singleEndLocal &&
                                    activeSession == null &&
                                    finalizedSession == null;
 
-                    if (currentTime > singleEndTime && activeSession == null && finalizedSession == null)
-                        continue;
+                    // if (now > singleEndLocal && activeSession == null && finalizedSession == null)
+                    //     continue;
 
                     result.Add(new UpcomingSessionDto
                     {
@@ -1447,8 +1460,8 @@ namespace UniversiteYoklamaAPI.Services
                         Latitude = single.Classroom.Latitude,
                         Longitude = single.Classroom.Longitude,
                         SessionType = single.SessionType,
-                        StartTime = singleStartTime.ToString("HH:mm"),
-                        EndTime = singleEndTime.ToString("HH:mm"),
+                        StartTime = singleStartLocal.ToString("HH:mm"),
+                        EndTime = singleEndLocal.ToString("HH:mm"),
                         DurationMinutes = (int)(single.EndDateTime - single.StartDateTime).TotalMinutes,
                         Tolerance = single.Classroom.Tolerance,
                         CanStart = canStart,
@@ -1516,13 +1529,12 @@ namespace UniversiteYoklamaAPI.Services
                     $"Oturum bitiÅŸ saati: {templateEndTime:HH\\:mm}. Åu anki saat: {TimeOnly.FromDateTime(localNow):HH\\:mm}");
             }
 
-            var turkeyOffset = _timeService.GetUtcOffset();
-            var todayStartUtc = today.Add(-turkeyOffset);
-            var todayEndUtc = todayStartUtc.AddDays(1);
+            var todayStart = today;
+            var todayEnd = today.AddDays(1);
 
             var hasExamToday = await _context.ExamSessions
                 .AnyAsync(es => es.CourseId == template.CourseId && es.IsActive && 
-                                es.StartDateTime >= todayStartUtc && es.StartDateTime < todayEndUtc);
+                                es.StartDateTime >= todayStart && es.StartDateTime < todayEnd);
 
             if (hasExamToday)
             {
@@ -1550,8 +1562,8 @@ namespace UniversiteYoklamaAPI.Services
                     BuildingName = template.Classroom?.BuildingName ?? "",
                     SessionCode = existingSession.SessionCode,
                     QrCodeData = existingSession.QrCodeData,
-                    StartTime = DateTime.SpecifyKind(existingSession.StartTime, DateTimeKind.Utc),
-                    EndTime = DateTime.SpecifyKind(existingSession.EndTime, DateTimeKind.Utc),
+                    StartTime = existingSession.StartTime,
+                    EndTime = existingSession.EndTime,
                     ValidityDuration = existingSession.CodeValidityDuration,
                     IsActive = true,
                     AttendeeCount = existingSession.AttendanceRecords.Count,
@@ -1580,8 +1592,8 @@ namespace UniversiteYoklamaAPI.Services
             var sessionCode = await GenerateUniqueSessionCodeAsync();
 
             var requestedEnd = now.AddMinutes(durationMinutes);
-            var templateEndUtc = _timeService.ToUtcTime(templateEndDateTime);
-            var effectiveEnd = requestedEnd > templateEndUtc ? templateEndUtc : requestedEnd;
+            var templateEndLocal = templateEndDateTime;
+            var effectiveEnd = requestedEnd > templateEndLocal ? templateEndLocal : requestedEnd;
             var effectiveDuration = (int)Math.Max(1, Math.Ceiling((effectiveEnd - now).TotalMinutes));
 
             var attendanceSession = new AttendanceSession
@@ -1620,8 +1632,8 @@ namespace UniversiteYoklamaAPI.Services
                 BuildingName = template.Classroom?.BuildingName ?? "",
                 SessionCode = sessionCode,
                 QrCodeData = qrData,
-                StartTime = DateTime.SpecifyKind(attendanceSession.StartTime, DateTimeKind.Utc),
-                EndTime = DateTime.SpecifyKind(attendanceSession.EndTime, DateTimeKind.Utc),
+                StartTime = attendanceSession.StartTime,
+                EndTime = attendanceSession.EndTime,
                 ValidityDuration = effectiveDuration,
                 IsActive = true,
                 AttendeeCount = 0,
@@ -1726,21 +1738,21 @@ namespace UniversiteYoklamaAPI.Services
                 if (memberEndLocal <= memberStartLocal)
                     memberEndLocal = memberEndLocal.AddDays(1);
 
-                var memberStartUtc = _timeService.ToUtcTime(memberStartLocal);
-                var memberEndUtc = _timeService.ToUtcTime(memberEndLocal);
+                var memberStart = memberStartLocal;
+                var memberEnd = memberEndLocal;
 
                 var existing = await _context.AttendanceSessions
                     .AnyAsync(s => s.CourseId == t.CourseId &&
                                    s.ClassroomId == t.ClassroomId &&
                                    s.StartTime.Date == today &&
-                                   s.EndTime > memberStartUtc &&
-                                   s.StartTime < memberEndUtc);
+                                   s.EndTime > memberStart &&
+                                   s.StartTime < memberEnd);
                 if (existing)
                     throw new InvalidOperationException(
                         $"{TimeOnly.FromTimeSpan(t.StartTime):HH\\:mm} oturumu iÃ§in zaten bir yoklama oturumu mevcut.");
 
                 var conflict = await _conflictService.CheckAttendanceSessionConflictAsync(
-                    teacherId, t.ClassroomId, memberStartUtc, memberEndUtc);
+                    teacherId, t.ClassroomId, memberStart, memberEnd, course.SemesterId);
                 if (conflict.HasConflict)
                     throw new InvalidOperationException(
                         $"{TimeOnly.FromTimeSpan(t.StartTime):HH\\:mm} oturumu Ã§akÄ±ÅŸma iÃ§eriyor: {conflict.Message}");
@@ -1751,14 +1763,10 @@ namespace UniversiteYoklamaAPI.Services
             var blockGroupId = Guid.NewGuid();
             var blockSize = (byte)ordered.Count;
 
-            var firstStartUtc = _timeService.ToUtcTime(today.Add(ordered[0].StartTime));
-            var lastEndLocalDt = today.Add(ordered[^1].EndTime);
-            if (lastEndLocalDt <= today.Add(ordered[0].StartTime))
-                lastEndLocalDt = lastEndLocalDt.AddDays(1);
-            var lastEndUtc = _timeService.ToUtcTime(lastEndLocalDt);
+
 
             var requestedEnd = now.AddMinutes(durationMinutes);
-            var ownerEffectiveEnd = requestedEnd > lastEndUtc ? lastEndUtc : requestedEnd;
+            var ownerEffectiveEnd = requestedEnd > lastEndLocal ? lastEndLocal : requestedEnd;
             var ownerEffectiveDuration = (int)Math.Max(1, Math.Ceiling((ownerEffectiveEnd - now).TotalMinutes));
 
             var ownerSessionCode = await GenerateUniqueSessionCodeAsync();
@@ -1801,8 +1809,8 @@ namespace UniversiteYoklamaAPI.Services
                     TeacherId = teacherId,
                     SessionCode = $"BLOCK-{ownerSession.Id}-{i}",
                     QrCodeData = null,
-                    StartTime = _timeService.ToUtcTime(mStartLocal),
-                    EndTime = _timeService.ToUtcTime(mEndLocal),
+                    StartTime = mStartLocal,
+                    EndTime = mEndLocal,
                     CodeValidityDuration = 0,
                     SessionType = t.SessionType,
                     IsActive = false,
@@ -1817,7 +1825,7 @@ namespace UniversiteYoklamaAPI.Services
             await _context.SaveChangesAsync();
             await tx.CommitAsync();
 
-            _ = NotifyEnrolledStudentsBlockSessionStartedAsync(course.Id, course.CourseName, course.CourseCode, blockSize, firstStartUtc, lastEndUtc);
+            _ = NotifyEnrolledStudentsBlockSessionStartedAsync(course.Id, course.CourseName, course.CourseCode, blockSize, firstStartLocal, lastEndLocal);
 
             try
             {
@@ -1841,8 +1849,8 @@ namespace UniversiteYoklamaAPI.Services
                 {
                     SessionId = s.Id,
                     SessionTemplateId = ordered.ElementAtOrDefault(idx)?.Id,
-                    StartTime = DateTime.SpecifyKind(s.StartTime, DateTimeKind.Utc),
-                    EndTime = DateTime.SpecifyKind(s.EndTime, DateTimeKind.Utc),
+                    StartTime = s.StartTime,
+                    EndTime = s.EndTime,
                     IsOwner = s.Id == ownerSession.Id,
                     SessionType = s.SessionType,
                     IsFinalized = false
@@ -1862,8 +1870,8 @@ namespace UniversiteYoklamaAPI.Services
                 TeacherName = course.Teacher != null ? $"{course.Teacher.FirstName} {course.Teacher.LastName}" : "",
                 SessionCode = ownerSessionCode,
                 QrCodeData = ownerSession.QrCodeData,
-                StartTime = DateTime.SpecifyKind(ownerSession.StartTime, DateTimeKind.Utc),
-                EndTime = DateTime.SpecifyKind(ownerSession.EndTime, DateTimeKind.Utc),
+                StartTime = ownerSession.StartTime,
+                EndTime = ownerSession.EndTime,
                 ValidityDuration = ownerEffectiveDuration,
                 CodeValidityDuration = ownerEffectiveDuration,
                 IsActive = true,
@@ -1896,8 +1904,8 @@ namespace UniversiteYoklamaAPI.Services
                 .Select(s => new BlockMemberDto
                 {
                     SessionId = s.Id,
-                    StartTime = DateTime.SpecifyKind(s.StartTime, DateTimeKind.Utc),
-                    EndTime = DateTime.SpecifyKind(s.EndTime, DateTimeKind.Utc),
+                    StartTime = s.StartTime,
+                    EndTime = s.EndTime,
                     IsOwner = s.Id == s.BlockOwnerSessionId,
                     SessionType = s.SessionType,
                     IsFinalized = s.IsFinalized
@@ -2181,13 +2189,13 @@ namespace UniversiteYoklamaAPI.Services
                 ClassroomId = sessionProj.ClassroomId,
                 ClassroomName = sessionProj.ClassroomName,
                 SessionType = sessionProj.SessionType ?? "",
-                StartTime = DateTime.SpecifyKind(sessionProj.StartTime, DateTimeKind.Utc),
-                EndTime = DateTime.SpecifyKind(sessionProj.EndTime, DateTimeKind.Utc),
+                StartTime = sessionProj.StartTime,
+                EndTime = sessionProj.EndTime,
                 IsActive = sessionProj.IsActive,
                 IsFinalized = sessionProj.IsFinalized,
                 QrCodeData = sessionProj.QrCodeData ?? "",
                 SessionCode = sessionProj.SessionCode ?? "",
-                QrCodeExpiry = DateTime.SpecifyKind(sessionProj.EndTime, DateTimeKind.Utc),
+                QrCodeExpiry = sessionProj.EndTime,
                 ValidityDurationMinutes = sessionProj.CodeValidityDuration,
                 TotalStudents = totalStudents,
                 TotalEnrolled = totalStudents,
@@ -2240,7 +2248,7 @@ namespace UniversiteYoklamaAPI.Services
                     Success = true,
                     NewQrCodeData = session.QrCodeData ?? string.Empty,
                     NewSessionCode = session.SessionCode,
-                    ExpiresAt = DateTime.SpecifyKind(session.EndTime, DateTimeKind.Utc),
+                    ExpiresAt = session.EndTime,
                     CooldownSkipped = true
                 };
             }
@@ -2264,7 +2272,7 @@ namespace UniversiteYoklamaAPI.Services
                     sessionId = session.Id,
                     newQrCodeData = newQrData,
                     newSessionCode = newSessionCode,
-                    expiresAt = DateTime.SpecifyKind(session.EndTime, DateTimeKind.Utc),
+                    expiresAt = session.EndTime,
                     refreshedAt = now
                 });
 
@@ -2273,7 +2281,7 @@ namespace UniversiteYoklamaAPI.Services
                 Success = true,
                 NewQrCodeData = newQrData,
                 NewSessionCode = newSessionCode,
-                ExpiresAt = DateTime.SpecifyKind(session.EndTime, DateTimeKind.Utc),
+                ExpiresAt = session.EndTime,
                 CooldownSkipped = false
             };
         }

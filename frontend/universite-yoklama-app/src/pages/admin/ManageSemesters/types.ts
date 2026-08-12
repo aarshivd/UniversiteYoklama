@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { Semester, CreateSemesterDto, UpdateSemesterDto } from '@/types/semester.types';
-import { Term, InstructionType } from '@/types/semester.types';
+import { Term } from '@/types/semester.types';
 
 export type { Semester, CreateSemesterDto, UpdateSemesterDto };
 
@@ -23,10 +23,7 @@ const baseSemesterSchema = z.object({
   makeupStartDate: z.string().optional(),
   makeupEndDate: z.string().optional(),
 
-  // F5 fix: Yoklama-odaklı yeni alanlar
-  term: z.nativeEnum(Term).default(Term.Fall),
-  instructionType: z.nativeEnum(InstructionType).default(InstructionType.Regular),
-  teachingWeeks: z.number().int().min(5, 'En az 5 hafta').max(20, 'En fazla 20 hafta').default(14),
+  term: z.nativeEnum(Term),
 });
 
 type ExamDateFields = {

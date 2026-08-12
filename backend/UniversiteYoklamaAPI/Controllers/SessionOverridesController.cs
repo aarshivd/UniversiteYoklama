@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using UniversiteYoklamaAPI.Data;
@@ -374,7 +374,7 @@ public class SessionOverridesController : ControllerBase
                 var overrideEndDateTime = overrideDate.Date.Add(effectiveEndTime);
 
                 var teacherConflict = await _conflictService.CheckSingleSessionTeacherConflictAsync(
-                    teacherId, overrideStartDateTime, overrideEndDateTime,
+                    teacherId, overrideStartDateTime, overrideEndDateTime, template.Course.SemesterId,
                     excludeCourseId: template.CourseId);
 
                 if (teacherConflict.HasConflict)
@@ -388,7 +388,7 @@ public class SessionOverridesController : ControllerBase
                 }
 
                 var classroomConflict = await _conflictService.CheckSingleSessionClassroomConflictAsync(
-                    effectiveClassroomId, overrideStartDateTime, overrideEndDateTime,
+                    effectiveClassroomId, overrideStartDateTime, overrideEndDateTime, template.Course.SemesterId,
                     excludeCourseId: template.CourseId);
 
                 if (classroomConflict.HasConflict)
@@ -577,7 +577,7 @@ public class SessionOverridesController : ControllerBase
                 var endDt = overrideEntity.OverrideDate.Date.Add(effectiveEnd);
 
                 var teacherConflict = await _conflictService.CheckSingleSessionTeacherConflictAsync(
-                    effectiveTeacherId, startDt, endDt,
+                    effectiveTeacherId, startDt, endDt, overrideEntity.SessionTemplate.Course.SemesterId,
                     excludeCourseId: overrideEntity.SessionTemplate.CourseId);
 
                 if (teacherConflict.HasConflict)
@@ -591,7 +591,7 @@ public class SessionOverridesController : ControllerBase
                 }
 
                 var classroomConflict = await _conflictService.CheckSingleSessionClassroomConflictAsync(
-                    effectiveClassroomId, startDt, endDt,
+                    effectiveClassroomId, startDt, endDt, overrideEntity.SessionTemplate.Course.SemesterId,
                     excludeCourseId: overrideEntity.SessionTemplate.CourseId);
 
                 if (classroomConflict.HasConflict)

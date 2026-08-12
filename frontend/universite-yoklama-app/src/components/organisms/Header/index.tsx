@@ -61,7 +61,8 @@ export function Header() {
 
         {}
         <div className="flex items-center gap-2">
-          {}
+
+          {/* Mobil Arama Butonu */}
           {isMobile && (
             <button
               type="button"

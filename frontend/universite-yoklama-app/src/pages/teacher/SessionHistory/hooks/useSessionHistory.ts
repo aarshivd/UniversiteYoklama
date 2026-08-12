@@ -43,7 +43,7 @@ interface UseSessionHistoryResult {
 
 const PAGE_SIZE = 10;
 
-export function useSessionHistory(teacherId: number | undefined): UseSessionHistoryResult {
+export function useSessionHistory(teacherId: number | undefined, selectedSemesterId: number | null): UseSessionHistoryResult {
   const queryClient = useQueryClient();
 
   const [filters, setFilters] = useState<SessionFilters>(defaultFilters);
@@ -56,8 +56,8 @@ export function useSessionHistory(teacherId: number | undefined): UseSessionHist
     data: courses = [],
     isLoading: coursesLoading,
   } = useQuery({
-    queryKey: ['teacher-courses', teacherId],
-    queryFn: () => coursesApi.getByTeacher(teacherId!),
+    queryKey: ['teacher-courses', teacherId, selectedSemesterId],
+    queryFn: () => coursesApi.getByTeacher(teacherId!, selectedSemesterId ?? undefined),
     enabled: !!teacherId,
     staleTime: 60000,
   });

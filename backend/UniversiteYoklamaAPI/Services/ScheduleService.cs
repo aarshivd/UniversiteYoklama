@@ -15,17 +15,17 @@ namespace UniversiteYoklamaAPI.Services
             int userId, string? userRole, int? departmentId = null);
 
         Task<bool> CheckSessionConflictAsync(
-            int courseId, DateTime date, TimeSpan startTime, TimeSpan endTime);
+            int courseId, DateTime date, TimeSpan startTime, TimeSpan endTime, int targetSemesterId);
 
         Task<ConflictCheckResult> CheckSessionTemplateConflictAsync(
             int courseId, int teacherId, int classroomId,
             int dayOfWeek, TimeSpan startTime, TimeSpan endTime,
-            int? excludeTemplateId = null);
+            int targetSemesterId, int? excludeTemplateId = null);
 
         Task<ConflictCheckResult> CheckSingleSessionConflictAsync(
             int courseId, int teacherId, int classroomId,
             DateTime startDateTime, DateTime endDateTime,
-            int? excludeSingleSessionId = null, int? excludeTemplateId = null);
+            int targetSemesterId, int? excludeSingleSessionId = null, int? excludeTemplateId = null);
 
         Task<List<Course>> GetTeacherCoursesAsync(int teacherId, DateTime startDate, DateTime endDate);
         Task<List<Course>> GetStudentCoursesAsync(int studentId, DateTime startDate, DateTime endDate);
@@ -317,7 +317,7 @@ namespace UniversiteYoklamaAPI.Services
         #region Çakışma Kontrolleri
 
         public async Task<bool> CheckSessionConflictAsync(
-            int courseId, DateTime date, TimeSpan startTime, TimeSpan endTime)
+            int courseId, DateTime date, TimeSpan startTime, TimeSpan endTime, int targetSemesterId)
         {
             var startDateTime = date.Add(startTime);
             var endDateTime = date.Add(endTime);
@@ -330,6 +330,7 @@ namespace UniversiteYoklamaAPI.Services
                 .Include(ss => ss.Course)
                 .AnyAsync(ss => ss.IsActive &&
                                ss.Course.IsActive &&
+                               ss.Course.SemesterId == targetSemesterId &&
                                ss.Course.TeacherId == course.TeacherId &&
                                ss.CourseId != courseId &&
                                ss.StartDateTime < endDateTime &&
@@ -343,6 +344,7 @@ namespace UniversiteYoklamaAPI.Services
                 .Include(st => st.Course)
                 .AnyAsync(st => st.IsActive &&
                                st.Course.IsActive &&
+                               st.Course.SemesterId == targetSemesterId &&
                                st.Course.TeacherId == course.TeacherId &&
                                st.CourseId != courseId &&
                                st.DayOfWeek == dayOfWeek &&
@@ -355,7 +357,7 @@ namespace UniversiteYoklamaAPI.Services
         public async Task<ConflictCheckResult> CheckSessionTemplateConflictAsync(
             int courseId, int teacherId, int classroomId,
             int dayOfWeek, TimeSpan startTime, TimeSpan endTime,
-            int? excludeTemplateId = null)
+            int targetSemesterId, int? excludeTemplateId = null)
         {
             var result = new ConflictCheckResult();
 
@@ -364,6 +366,7 @@ namespace UniversiteYoklamaAPI.Services
                 .Include(st => st.Classroom)
                 .Where(st => st.IsActive &&
                             st.Course.IsActive &&
+                            st.Course.SemesterId == targetSemesterId &&
                             st.Course.TeacherId == teacherId &&
                             st.CourseId != courseId &&
                             st.DayOfWeek == dayOfWeek &&
@@ -392,6 +395,7 @@ namespace UniversiteYoklamaAPI.Services
                 .Include(st => st.Classroom)
                 .Where(st => st.IsActive &&
                             st.Course.IsActive &&
+                            st.Course.SemesterId == targetSemesterId &&
                             st.ClassroomId == classroomId &&
                             st.CourseId != courseId &&
                             st.DayOfWeek == dayOfWeek &&
@@ -422,7 +426,7 @@ namespace UniversiteYoklamaAPI.Services
         public async Task<ConflictCheckResult> CheckSingleSessionConflictAsync(
             int courseId, int teacherId, int classroomId,
             DateTime startDateTime, DateTime endDateTime,
-            int? excludeSingleSessionId = null, int? excludeTemplateId = null)
+            int targetSemesterId, int? excludeSingleSessionId = null, int? excludeTemplateId = null)
         {
             var result = new ConflictCheckResult();
             var dayOfWeek = (int)startDateTime.DayOfWeek;
@@ -431,7 +435,7 @@ namespace UniversiteYoklamaAPI.Services
 
             var templateResult = await CheckSessionTemplateConflictAsync(
                 courseId, teacherId, classroomId, dayOfWeek, startTime, endTime,
-                excludeTemplateId);
+                targetSemesterId, excludeTemplateId);
 
             if (templateResult.HasConflict)
             {
@@ -445,6 +449,7 @@ namespace UniversiteYoklamaAPI.Services
                 .Include(ss => ss.Classroom)
                 .Where(ss => ss.IsActive &&
                             ss.Course.IsActive &&
+                            ss.Course.SemesterId == targetSemesterId &&
                             ss.Course.TeacherId == teacherId &&
                             ss.CourseId != courseId &&
                             (!excludeSingleSessionId.HasValue || ss.Id != excludeSingleSessionId.Value) &&
@@ -464,6 +469,7 @@ namespace UniversiteYoklamaAPI.Services
                 .Include(ss => ss.Classroom)
                 .Where(ss => ss.IsActive &&
                             ss.Course.IsActive &&
+                            ss.Course.SemesterId == targetSemesterId &&
                             ss.ClassroomId == classroomId &&
                             ss.CourseId != courseId &&
                             (!excludeSingleSessionId.HasValue || ss.Id != excludeSingleSessionId.Value) &&
@@ -497,7 +503,7 @@ namespace UniversiteYoklamaAPI.Services
                                                           ss.StartDateTime >= startDate &&
                                                           ss.EndDateTime <= endDate.AddDays(1)))
                     .ThenInclude(ss => ss.Classroom)
-                .Where(c => c.TeacherId == teacherId && c.IsActive)
+                .Where(c => c.TeacherId == teacherId && c.IsActive && c.Semester != null && c.Semester.IsCurrent)
                 .ToListAsync();
         }
 
@@ -512,7 +518,8 @@ namespace UniversiteYoklamaAPI.Services
                                                           ss.StartDateTime >= startDate &&
                                                           ss.EndDateTime <= endDate.AddDays(1)))
                     .ThenInclude(ss => ss.Classroom)
-                .Where(c => c.IsActive &&
+                .Where(c => c.IsActive && 
+                           c.Semester != null && c.Semester.IsCurrent &&
                            c.StudentCourses.Any(sc => sc.StudentId == studentId && sc.IsActive))
                 .ToListAsync();
         }
@@ -540,6 +547,7 @@ namespace UniversiteYoklamaAPI.Services
                 .Include(st => st.Classroom)
                 .Where(st => st.IsActive &&
                             st.Course.IsActive &&
+                            st.Course.Semester!.IsCurrent &&
                             st.Course.StudentCourses.Any(sc => sc.StudentId == studentId && sc.IsActive))
                 .OrderBy(st => st.DayOfWeek)
                 .ThenBy(st => st.StartTime)
@@ -552,6 +560,7 @@ namespace UniversiteYoklamaAPI.Services
                     .ThenInclude(c => c!.Teacher)
                 .Where(e => e.IsActive
                             && e.Course!.IsActive
+                            && e.Course!.Semester!.IsCurrent
                             && e.Course!.StudentCourses.Any(sc => sc.StudentId == studentId && sc.IsActive)
                             && e.StartDateTime >= weekStart
                             && e.StartDateTime < weekEnd.AddDays(1))
@@ -580,6 +589,7 @@ namespace UniversiteYoklamaAPI.Services
                 .Include(st => st.Classroom)
                 .Where(st => st.IsActive &&
                             st.Course.IsActive &&
+                            st.Course.Semester!.IsCurrent &&
                             st.Course.TeacherId == teacherId)
                 .OrderBy(st => st.DayOfWeek)
                 .ThenBy(st => st.StartTime)
@@ -592,6 +602,7 @@ namespace UniversiteYoklamaAPI.Services
                     .ThenInclude(c => c!.Teacher)
                 .Where(e => e.IsActive
                             && e.Course!.IsActive
+                            && e.Course!.Semester!.IsCurrent
                             && (e.TeacherId == teacherId || e.Course!.TeacherId == teacherId)
                             && e.StartDateTime >= weekStart
                             && e.StartDateTime < weekEnd.AddDays(1))

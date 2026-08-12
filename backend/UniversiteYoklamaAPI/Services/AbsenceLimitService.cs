@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.DTOs;
 using UniversiteYoklamaAPI.Helpers;
@@ -146,7 +146,8 @@ namespace UniversiteYoklamaAPI.Services
             int studentId, int? semesterId = null)
         {
             var enrollments = await _context.StudentCourses
-                .Where(sc => sc.StudentId == studentId && sc.IsActive)
+                .Where(sc => sc.StudentId == studentId && sc.IsActive && sc.Course != null && sc.Course.IsActive &&
+                            (semesterId.HasValue ? sc.Course.SemesterId == semesterId.Value : sc.Course.Semester!.IsCurrent))
                 .Select(sc => sc.CourseId)
                 .ToListAsync();
 

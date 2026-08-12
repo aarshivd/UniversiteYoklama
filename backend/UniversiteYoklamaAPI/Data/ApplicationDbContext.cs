@@ -725,9 +725,7 @@ namespace UniversiteYoklamaAPI.Data
                     t.HasCheckConstraint("CK_Semesters_MakeupRange",
                         "[MakeupStartDate] IS NULL OR [MakeupEndDate] IS NULL OR [MakeupStartDate] < [MakeupEndDate]");
 
-                    // Faz 2 D1 yeni check constraints (yoklama-odaklı)
-                    t.HasCheckConstraint("CK_Semesters_TeachingWeeks",
-                        "[TeachingWeeks] BETWEEN 5 AND 20");
+
                     t.HasCheckConstraint("CK_Semesters_NoDeletedCurrent",
                         "NOT ([IsCurrent] = 1 AND [IsActive] = 0)");
                     t.HasCheckConstraint("CK_Semesters_DurationCap",
@@ -771,11 +769,8 @@ namespace UniversiteYoklamaAPI.Data
                 entity.Property(e => e.AcademicYear)
                     .HasMaxLength(9);
 
-                // Faz 2 D1: yeni alanlar — default values
                 entity.Property(e => e.Term).HasDefaultValue(Models.Enums.Term.Fall);
                 entity.Property(e => e.Status).HasDefaultValue(Models.Enums.SemesterStatus.Planned);
-                entity.Property(e => e.InstructionType).HasDefaultValue(Models.Enums.InstructionType.Regular);
-                entity.Property(e => e.TeachingWeeks).HasDefaultValue(14);
 
                 // RowVersion concurrency token (S1 race condition)
                 entity.Property(e => e.RowVersion).IsRowVersion();

@@ -8,10 +8,10 @@ import { RefreshCw, BarChart2, LayoutGrid, Grid3x3 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import { GlassCard } from '@/components/molecules/GlassCard';
-import { SemesterSelector } from '@/components/molecules/SemesterSelector';
 import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
 import { Select } from '@/components/atoms/Select';
+import { SemesterSelector } from '@/components/molecules/SemesterSelector';
 import { useTranslation } from '@/hooks/useTranslation';
 
 import ReportSummary from './components/ReportSummary';
@@ -124,14 +124,13 @@ export default function TeacherReports() {
           </p>
         </div>
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 w-full sm:w-auto">
-          {}
+          {/* Dönem Seçimi */}
           <SemesterSelector
             value={selectedSemesterId}
             onChange={setSelectedSemesterId}
             showCurrentBadge
-            compact
           />
-          {}
+          {/* Periyot Seçimi */}
           <Select
             options={periodSelectOptions}
             value={filters.period}

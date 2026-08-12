@@ -712,6 +712,7 @@ builder.Services.AddOutputCache(options =>
     options.AddPolicy("AuthScoped30s", b => b
         .Expire(TimeSpan.FromSeconds(30))
         .SetVaryByHeader("Authorization", "X-Client-Platform")
+        .SetVaryByQuery("*")
         .Tag("auth-scoped"));
     options.AddPolicy("Public5Min", b => b
         .Expire(TimeSpan.FromMinutes(5))
@@ -727,14 +728,17 @@ builder.Services.AddOutputCache(options =>
     options.AddPolicy("ReportDashboard30s", b => b
         .Expire(TimeSpan.FromSeconds(30))
         .SetVaryByHeader("Authorization")
+        .SetVaryByQuery("*")
         .Tag("reports", "reports-dashboard"));
     options.AddPolicy("ReportSummary60s", b => b
         .Expire(TimeSpan.FromSeconds(60))
         .SetVaryByHeader("Authorization")
+        .SetVaryByQuery("*")
         .Tag("reports"));
     options.AddPolicy("ReportExam120s", b => b
         .Expire(TimeSpan.FromSeconds(120))
         .SetVaryByHeader("Authorization")
+        .SetVaryByQuery("*")
         .Tag("reports", "reports-exam"));
 });
 

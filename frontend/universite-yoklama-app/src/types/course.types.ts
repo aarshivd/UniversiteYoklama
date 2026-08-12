@@ -9,7 +9,7 @@ export interface Course {
   id: number;
   courseName: string;
   courseCode: string;
-  teacherId?: number | null;
+  teacherId: number;
   teacherName: string;
   departmentId?: number | null;
   departmentName?: string;

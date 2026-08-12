@@ -7,6 +7,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Button } from '@/components/atoms/Button';
 import { Spinner } from '@/components/atoms/Spinner';
+import { SemesterSelector } from '@/components/molecules/SemesterSelector';
+import { useSelectedSemester } from '@/hooks/useSemesters';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import { cn } from '@/utils/cn';
 
@@ -21,6 +23,7 @@ export default function SessionHistory() {
   const { t } = useTranslation();
   const { user } = useAuth();
   const reducedMotion = usePrefersReducedMotion();
+  const { selectedSemesterId, setSelectedSemesterId } = useSelectedSemester();
 
   const {
     sessions,
@@ -40,7 +43,7 @@ export default function SessionHistory() {
     isDetailModalOpen,
     openDetailModal,
     closeDetailModal,
-  } = useSessionHistory(user?.id);
+  } = useSessionHistory(user?.id, selectedSemesterId);
 
   const containerVariants = reducedMotion
     ? { hidden: { opacity: 0 }, visible: { opacity: 1 } }
@@ -105,6 +108,13 @@ export default function SessionHistory() {
           <p className="text-xs sm:text-sm text-mtu-gray-500 dark:text-mtu-gray-400 mt-1">
             {t('teacher.sessionHistoryDesc')}
           </p>
+        </div>
+        <div className="flex items-center gap-3 shrink-0">
+          <SemesterSelector
+            value={selectedSemesterId}
+            onChange={setSelectedSemesterId}
+            showCurrentBadge
+          />
         </div>
       </motion.header>
 

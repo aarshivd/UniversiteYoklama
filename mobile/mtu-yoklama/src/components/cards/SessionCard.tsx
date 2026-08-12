@@ -86,9 +86,9 @@ export function SessionCard({
               </Text>
             </View>
             {classroom && (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flex: 1 }}>
                 <MapPin size={12} color={colors.text.tertiary} />
-                <Text style={{ fontSize: fontSize.micro, color: colors.text.tertiary }} numberOfLines={1}>
+                <Text style={{ fontSize: fontSize.micro, color: colors.text.tertiary, flex: 1 }} numberOfLines={1}>
                   {classroom}
                 </Text>
               </View>

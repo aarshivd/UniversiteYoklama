@@ -6,11 +6,12 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { BookOpen, AlertTriangle, Info, List, CalendarDays, Clock, MapPin, GraduationCap } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { useCurrentSemester } from '@/hooks/useSemesters';
+import { useSelectedSemester } from '@/hooks/useSemesters';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
 import { GlassCard } from '@/components/molecules/GlassCard';
+import { SemesterSelector } from '@/components/molecules/SemesterSelector';
 import { cn } from '@/utils/cn';
 
 import CourseAccordionItem from './components/CourseAccordionItem';
@@ -36,8 +37,8 @@ export default function MyCourses() {
   const { t } = useTranslation();
   const { user } = useAuth();
   
-  const { courses, calendarSessions, exams, examCalendarSessions, examWeekInfo, isLoading, error, refetch } = useStudentCourses(user?.id);
-  const { currentSemester } = useCurrentSemester();
+  const { selectedSemester, selectedSemesterId, setSelectedSemesterId } = useSelectedSemester();
+  const { courses, calendarSessions, exams, examCalendarSessions, examWeekInfo, isLoading, error, refetch } = useStudentCourses(user?.id, selectedSemesterId, selectedSemester);
   const [expandedCourseId, setExpandedCourseId] = useState<number | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('list');
   const [selectedCalendarSession, setSelectedCalendarSession] = useState<StudentCalendarSession | null>(null);
@@ -111,17 +112,22 @@ export default function MyCourses() {
                     <BookOpen className="w-7 h-7 text-mtu-turquoise-600 dark:text-mtu-turquoise-300" />
                   </div>
                   <div>
-                    <h1 className="text-2xl font-bold text-white">
+                    <h1 className="text-2xl font-bold text-mtu-navy-900 dark:text-white">
                       {t('courses.mySchedule')}
                     </h1>
-                    <p className="text-mtu-gray-300 dark:text-mtu-gray-400 mt-0.5">
+                    <p className="text-mtu-gray-500 dark:text-mtu-gray-400 mt-0.5">
                       {t('courses.registeredCount', { count: String(courses.length) })}
                     </p>
                   </div>
                 </div>
 
-                {}
-                <div className="flex items-center rounded-lg p-1 bg-white/15 backdrop-blur-sm border border-white/15">
+                <div className="flex items-center gap-3 shrink-0">
+                  <SemesterSelector
+                    value={selectedSemesterId}
+                    onChange={setSelectedSemesterId}
+                    showCurrentBadge
+                  />
+                  <div className="flex items-center rounded-lg p-1 bg-white/50 dark:bg-mtu-navy-800 border border-mtu-gray-200 dark:border-mtu-navy-700">
                   <button
                     type="button"
                     onClick={() => setViewMode('list')}
@@ -150,6 +156,7 @@ export default function MyCourses() {
                     <CalendarDays className="w-4 h-4" />
                     <span className="hidden sm:inline">{t('courses.schedule')}</span>
                   </button>
+                </div>
                 </div>
               </div>
             </div>
@@ -279,7 +286,7 @@ export default function MyCourses() {
               <StudentWeeklyCalendar
                 sessions={calendarSessions}
                 examSessions={examCalendarSessions}
-                semester={currentSemester}
+                semester={selectedSemester}
                 onSessionClick={handleCalendarSessionClick}
                 weekOffset={weekOffset}
                 onWeekChange={setWeekOffset}

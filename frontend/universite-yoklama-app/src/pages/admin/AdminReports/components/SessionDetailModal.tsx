@@ -319,7 +319,7 @@ export default function SessionDetailModal({
       </div>
 
       <div className="flex items-center gap-2 flex-wrap">
-        <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mr-1">{t('report.filter', 'Filtre')}:</span>
+        <span className="text-xs text-mtu-gray-500 dark:text-mtu-gray-400 mr-1">{t('report.filter')}:</span>
         {(['all', 'excused', 'non-excused'] as ExcuseFilter[]).map(f => (
           <button
             key={f}
@@ -332,9 +332,9 @@ export default function SessionDetailModal({
                 : 'bg-mtu-navy-100/40 dark:bg-white/5 text-mtu-gray-600 dark:text-mtu-gray-400 hover:bg-mtu-turquoise-100 dark:hover:bg-mtu-turquoise-500/10',
             ].join(' ')}
           >
-            {f === 'all' ? t('report.all', 'Tümü')
-             : f === 'excused' ? t('report.onlyExcused', 'Sadece Mazeretliler')
-             : t('report.excludeExcused', 'Mazeretliler Hariç')}
+            {f === 'all' ? t('report.all')
+             : f === 'excused' ? t('report.onlyExcused')
+             : t('report.excludeExcused')}
           </button>
         ))}
       </div>

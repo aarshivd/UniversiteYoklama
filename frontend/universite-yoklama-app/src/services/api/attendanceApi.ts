@@ -61,10 +61,9 @@ export const attendanceApi = {
   },
 
   
-  async getUpcomingSessions(): Promise<UpcomingSession[]> {
-    const { data } = await apiClient.get<ApiResponse<UpcomingSession[]>>(
-      '/attendance/upcoming-sessions'
-    );
+  async getUpcomingSessions(semesterId?: number): Promise<UpcomingSession[]> {
+    const url = semesterId ? `/attendance/upcoming-sessions?semesterId=${semesterId}` : '/attendance/upcoming-sessions';
+    const { data } = await apiClient.get<ApiResponse<UpcomingSession[]>>(url);
     return data.data || [];
   },
 
@@ -119,10 +118,11 @@ export const attendanceApi = {
   },
 
   
-  async getTeacherCoursesStatus(teacherId: number): Promise<TeacherCourseStatus[]> {
-    const { data } = await apiClient.get<ApiResponse<TeacherCourseStatus[]>>(
-      `/attendance/teacher-courses-status/${teacherId}`
-    );
+  async getTeacherCoursesStatus(teacherId: number, semesterId?: number): Promise<TeacherCourseStatus[]> {
+    const url = semesterId 
+      ? `/attendance/teacher-courses-status/${teacherId}?semesterId=${semesterId}`
+      : `/attendance/teacher-courses-status/${teacherId}`;
+    const { data } = await apiClient.get<ApiResponse<TeacherCourseStatus[]>>(url);
     return data.data || [];
   },
 
@@ -175,9 +175,12 @@ export const attendanceApi = {
   },
 
   
-  async getStudentHistory(studentId: number): Promise<StudentAttendance[]> {
+  async getStudentHistory(studentId: number, semesterId?: number): Promise<StudentAttendance[]> {
+    const params = new URLSearchParams();
+    if (semesterId) params.append('semesterId', semesterId.toString());
+
     const { data } = await apiClient.get<ApiResponse<StudentAttendance[]>>(
-      `/attendance/student/${studentId}`
+      `/attendance/student/${studentId}?${params.toString()}`
     );
     return data.data || [];
   },

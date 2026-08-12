@@ -13,10 +13,7 @@ export enum SemesterStatus {
   Archived = 4,
 }
 
-export enum InstructionType {
-  Regular = 1,
-  Intensive = 2,
-}
+
 
 // Backward-compat type alias — frontend componentleri tedrici geçişte string status kullanabilir.
 // Yeni kod SemesterStatus enum kullanır.
@@ -45,11 +42,9 @@ export interface Semester {
   makeupStartDate?: string;
   makeupEndDate?: string;
 
-  // F1 fix: yoklama-odaklı yeni alanlar (Faz 1 B5)
+
   term: Term;
   statusEnum: SemesterStatus;
-  instructionType: InstructionType;
-  teachingWeeks: number;
   updatedAt?: string | null;
 }
 
@@ -75,7 +70,6 @@ export interface SemesterListItem {
 
   term: Term;
   statusEnum: SemesterStatus;
-  teachingWeeks: number;
 }
 
 
@@ -93,10 +87,8 @@ export interface CreateSemesterDto {
   makeupStartDate?: string;
   makeupEndDate?: string;
 
-  // F1 fix: yoklama-odaklı yeni alanlar
+
   term?: Term;
-  instructionType?: InstructionType;
-  teachingWeeks?: number;
 }
 
 
@@ -113,9 +105,8 @@ export interface UpdateSemesterDto {
   makeupStartDate?: string;
   makeupEndDate?: string;
 
+
   term?: Term;
-  instructionType?: InstructionType;
-  teachingWeeks?: number;
 }
 
 

@@ -18,6 +18,7 @@ export default function DepartmentComparison({
   isLoading,
 }: DepartmentComparisonProps) {
   const { t } = useTranslation();
+  const CHART_COLORS = { success: '#4ade80', warning: '#fbbf24', danger: '#f87171' };
 
   if (isLoading) {
     return (

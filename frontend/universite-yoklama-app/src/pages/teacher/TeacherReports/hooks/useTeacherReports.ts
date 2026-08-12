@@ -98,8 +98,8 @@ export function useTeacherReports(teacherId: number | undefined): UseTeacherRepo
     data: coursesData,
     isLoading: isCoursesLoading,
   } = useQuery({
-    queryKey: ['teacher-courses', teacherId],
-    queryFn: () => coursesApi.getByTeacher(teacherId!),
+    queryKey: ['teacher-courses', teacherId, selectedSemesterId],
+    queryFn: () => coursesApi.getByTeacher(teacherId!, selectedSemesterId ?? undefined),
     enabled: !!teacherId,
     staleTime: 300000,
   });

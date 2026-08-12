@@ -5,6 +5,8 @@ import { History, RefreshCw } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Spinner } from '@/components/atoms/Spinner';
 import { Button } from '@/components/atoms/Button';
+import { SemesterSelector } from '@/components/molecules/SemesterSelector';
+import { useSelectedSemester } from '@/hooks/useSemesters';
 
 import AttendanceStats from './components/AttendanceStats';
 import AttendanceFilters from './components/AttendanceFilters';
@@ -27,6 +29,8 @@ const itemVariants = {
 
 export default function AttendanceHistory() {
   const { user } = useAuth();
+  const { selectedSemesterId, setSelectedSemesterId } = useSelectedSemester();
+
   const {
     records,
     stats,
@@ -36,7 +40,7 @@ export default function AttendanceHistory() {
     isLoading,
     error,
     refetch,
-  } = useAttendanceHistory(user?.id);
+  } = useAttendanceHistory(user?.id, selectedSemesterId);
 
   if (isLoading && records.length === 0) {
     return (
@@ -79,7 +83,7 @@ export default function AttendanceHistory() {
       className="space-y-6"
     >
       {}
-      <motion.div variants={itemVariants} className="flex items-center justify-between">
+      <motion.div variants={itemVariants} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-mtu-navy-900 dark:text-white flex items-center gap-3">
             <History className="w-7 h-7 text-mtu-turquoise-400" />
@@ -88,6 +92,13 @@ export default function AttendanceHistory() {
           <p className="text-mtu-gray-500 dark:text-mtu-gray-400">
             {'Tüm yoklama kayıtlarınız'}
           </p>
+        </div>
+        <div className="flex items-center gap-3 shrink-0">
+          <SemesterSelector
+            value={selectedSemesterId}
+            onChange={setSelectedSemesterId}
+            showCurrentBadge
+          />
         </div>
       </motion.div>
 

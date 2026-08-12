@@ -7,6 +7,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { format, parse } from 'date-fns';
+import { formatTime } from '@/utils/formatters';
 
 import { Modal } from '@/components/organisms/Modal';
 import { FormField } from '@/components/molecules/FormField';
@@ -92,8 +93,8 @@ export default function EditExamModal({
 
 
   const initialDate = exam.date || exam.startDateTime?.split('T')[0] || '';
-  const initialStartTime = exam.startTime?.slice(0, 5) || '09:00';
-  const initialEndTime = exam.endTime?.slice(0, 5) || '11:00';
+  const initialStartTime = formatTime(exam.startDateTime) || exam.startTime?.slice(0, 5) || '09:00';
+  const initialEndTime = formatTime(exam.endDateTime) || exam.endTime?.slice(0, 5) || '11:00';
 
   const {
     control,
@@ -118,8 +119,8 @@ export default function EditExamModal({
       classroomId: exam.classroomId,
       teacherId: exam.teacherId,
       date: exam.date || exam.startDateTime?.split('T')[0] || '',
-      startTime: exam.startTime?.slice(0, 5) || '09:00',
-      endTime: exam.endTime?.slice(0, 5) || '11:00',
+      startTime: formatTime(exam.startDateTime) || exam.startTime?.slice(0, 5) || '09:00',
+      endTime: formatTime(exam.endDateTime) || exam.endTime?.slice(0, 5) || '11:00',
     });
   }, [exam, reset]);
 
@@ -154,6 +155,7 @@ export default function EditExamModal({
         classroomId: data.classroomId,
         startDateTime,
         endDateTime,
+        semesterId: exam.semesterId,
         excludeId: exam.id,
       });
       if (conflict.hasConflict) {

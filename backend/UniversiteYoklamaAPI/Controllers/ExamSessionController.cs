@@ -185,6 +185,7 @@ namespace UniversiteYoklamaAPI.Controllers
         [HttpGet("check-conflict")]
         [Authorize(Policy = "AdminOrAbove")]
         public async Task<ActionResult<ApiResponseDto<ConflictCheckResult>>> CheckConflict(
+            [FromQuery] int semesterId,
             [FromQuery] int? teacherId,
             [FromQuery] int classroomId,
             [FromQuery] DateTime startDateTime,
@@ -194,7 +195,7 @@ namespace UniversiteYoklamaAPI.Controllers
             try
             {
                 var result = await _examService.CheckExamConflictAsync(
-                    teacherId, classroomId, startDateTime, endDateTime, excludeId);
+                    teacherId, classroomId, startDateTime, endDateTime, semesterId, excludeId);
 
                 return Ok(ApiResponseDto<ConflictCheckResult>.SuccessResult(
                     result, result.HasConflict ? "Çakışma bulundu." : "Çakışma yok."));

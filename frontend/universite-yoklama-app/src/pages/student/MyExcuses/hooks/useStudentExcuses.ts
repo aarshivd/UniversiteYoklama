@@ -15,7 +15,7 @@ interface UseStudentExcusesResult {
   refetch: () => void;
 }
 
-export function useStudentExcuses(studentId: number | undefined): UseStudentExcusesResult {
+export function useStudentExcuses(studentId: number | undefined, selectedSemesterId: number | null): UseStudentExcusesResult {
   const [filter, setFilter] = useState<FilterStatus>('all');
 
   const {
@@ -24,8 +24,8 @@ export function useStudentExcuses(studentId: number | undefined): UseStudentExcu
     error: queryError,
     refetch,
   } = useQuery({
-    queryKey: ['student-excuses', studentId],
-    queryFn: () => excusesApi.getMyExcuses(),
+    queryKey: ['student-excuses', studentId, selectedSemesterId],
+    queryFn: () => excusesApi.getMyExcuses(selectedSemesterId ?? undefined),
     enabled: !!studentId,
     staleTime: 5000,
     refetchOnMount: 'always',

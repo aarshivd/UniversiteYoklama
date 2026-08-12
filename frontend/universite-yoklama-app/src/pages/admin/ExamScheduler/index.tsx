@@ -3,7 +3,7 @@
 import { useTranslation } from '@/hooks/useTranslation';
 import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
-import { ClipboardCheck, List, GripVertical, AlertTriangle, CalendarRange, Sparkles } from 'lucide-react';
+import { ClipboardCheck, List, GripVertical, AlertTriangle, CalendarRange,  } from 'lucide-react';
 import { Spinner } from '@/components/atoms/Spinner';
 import { GlassCard } from '@/components/molecules/GlassCard';
 import { Badge } from '@/components/atoms/Badge';

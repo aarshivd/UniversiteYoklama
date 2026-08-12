@@ -346,11 +346,11 @@ export default function ActiveSession() {
       )}
 
       {}
-      <main className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <main className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {}
         <motion.aside
           variants={itemVariants}
-          className={`lg:col-span-1 space-y-6 ${mobileTab === 'qr' ? '' : 'hidden lg:block'}`}
+          className={`lg:col-span-5 xl:col-span-4 space-y-6 min-w-0 ${mobileTab === 'qr' ? '' : 'hidden lg:block'}`}
           aria-label="QR kod ve oturum kontrolleri"
         >
           {}
@@ -393,7 +393,7 @@ export default function ActiveSession() {
         {}
         <motion.section
           variants={itemVariants}
-          className={`lg:col-span-2 space-y-6 ${mobileTab === 'attendance' ? '' : 'hidden lg:block'}`}
+          className={`lg:col-span-7 xl:col-span-8 space-y-6 min-w-0 ${mobileTab === 'attendance' ? '' : 'hidden lg:block'}`}
           aria-label="Katılım bilgileri"
         >
           {}

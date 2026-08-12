@@ -331,7 +331,7 @@ apiClient.interceptors.response.use(
 
     // T+2.10: 401 → token refresh + retry (concurrent 401'lerde tek refresh çağrısı).
     // Refresh handler tanımlı değilse veya refresh fail ise → logout.
-    if (status === 401 && original && !original._authRetried) {
+    if (status === 401 && errorCode !== 'use_dpop_nonce' && errorCode !== 'appcheck_invalid' && original && !original._authRetried) {
       original._authRetried = true;
       const newToken = await refreshTokenSafe();
       if (newToken) {
@@ -339,7 +339,7 @@ apiClient.interceptors.response.use(
         return apiClient(original);
       }
       pendingLogoutHandler?.();
-    } else if (status === 401) {
+    } else if (status === 401 && errorCode !== 'use_dpop_nonce' && errorCode !== 'appcheck_invalid') {
       pendingLogoutHandler?.();
     }
 
@@ -354,7 +354,11 @@ apiClient.interceptors.response.use(
           `\n  Axios kodu: ${error.code ?? 'unknown'}, mesaj: ${error.message}`,
         );
       } else {
-        console.error('[API ←]', original?.url, status, error.response?.data);
+        if (status && status >= 400 && status < 500) {
+          console.warn('[API ←]', original?.url, status, error.response?.data);
+        } else {
+          console.error('[API ←]', original?.url, status, error.response?.data);
+        }
       }
     }
 

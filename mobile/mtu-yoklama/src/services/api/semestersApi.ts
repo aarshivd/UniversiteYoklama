@@ -14,10 +14,7 @@ export enum SemesterStatus {
   Archived = 4,
 }
 
-export enum InstructionType {
-  Regular = 1,
-  Intensive = 2,
-}
+
 
 export interface Semester {
   id: number;
@@ -38,11 +35,10 @@ export interface Semester {
   makeupStartDate?: string | null;
   makeupEndDate?: string | null;
 
-  // M1 fix: yoklama-odaklı yeni alanlar
+
+  // Yoklama-odaklı alanlar
   term?: Term;
   statusEnum?: SemesterStatus;
-  instructionType?: InstructionType;
-  teachingWeeks?: number;
   updatedAt?: string | null;
 }
 

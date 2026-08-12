@@ -53,7 +53,10 @@ export default function ForceChangePasswordScreen() {
     if (!validate() || submitting) return;
     setSubmitting(true);
     try {
-      const res = await authApi.changePassword({ currentPassword, newPassword, confirmNewPassword: confirmPassword });
+      const res = await authApi.changePassword(
+        { currentPassword, newPassword, confirmNewPassword: confirmPassword },
+        route.params.tempToken
+      );
       if (res.success) {
         await logout();
         Toast.show({ type: 'success', text1: t('auth.changePasswordSuccess') });

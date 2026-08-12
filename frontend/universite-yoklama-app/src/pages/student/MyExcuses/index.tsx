@@ -10,6 +10,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/atoms/Button';
 import { Badge } from '@/components/atoms/Badge';
 import { Spinner } from '@/components/atoms/Spinner';
+import { SemesterSelector } from '@/components/molecules/SemesterSelector';
+import { useSelectedSemester } from '@/hooks/useSemesters';
 import { ChartStatCard as StatCard, StatCardGrid } from '@/components/organisms/Charts';
 
 import ExcuseList from './components/ExcuseList';
@@ -40,8 +42,10 @@ const filterOptionsMeta: { value: FilterStatus; icon: typeof Clock; activeClass:
 
 export default function MyExcuses() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const { selectedSemesterId, setSelectedSemesterId } = useSelectedSemester();
+
   const [selectedExcuse, setSelectedExcuse] = useState<StudentExcuse | null>(null);
 
   const {
@@ -52,7 +56,7 @@ export default function MyExcuses() {
     isLoading,
     error,
     refetch,
-  } = useStudentExcuses(user?.id);
+  } = useStudentExcuses(user?.id, selectedSemesterId);
 
   const filterLabels: Record<FilterStatus, string> = {
     all: t('excuse.all'),
@@ -114,12 +118,20 @@ export default function MyExcuses() {
           </p>
         </div>
 
-        <Button
-          variant="turquoise"
-          onClick={() => navigate('/student/submit-excuse')}
-        >
-          {t('excuse.newExcuse')}
-        </Button>
+        <div className="flex items-center gap-3">
+          <SemesterSelector
+            value={selectedSemesterId}
+            onChange={setSelectedSemesterId}
+            showCurrentBadge
+          />
+          <Button
+            variant="turquoise"
+            onClick={() => navigate('/student/submit-excuse')}
+          >
+            <FileText className="w-4 h-4 mr-2" />
+            {t('excuse.newExcuse')}
+          </Button>
+        </div>
       </motion.div>
 
       {}

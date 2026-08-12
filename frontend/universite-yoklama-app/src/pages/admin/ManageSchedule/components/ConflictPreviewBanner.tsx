@@ -13,7 +13,7 @@ const DETAIL_ROLES = ['SuperAdmin', 'Admin', 'AlfaAdmin', 'Dean'];
 export default function ConflictPreviewBanner({ conflictMessages }: Readonly<ConflictPreviewBannerProps>) {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const showDetail = DETAIL_ROLES.includes(user?.role ?? '');
+  const showDetail = DETAIL_ROLES.includes(user?.userType ?? '');
 
   if (conflictMessages.length === 0) return null;
 

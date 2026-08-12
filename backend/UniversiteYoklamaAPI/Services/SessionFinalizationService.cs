@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using UniversiteYoklamaAPI.Data;
 using UniversiteYoklamaAPI.Models;
 
@@ -98,6 +98,7 @@ namespace UniversiteYoklamaAPI.Services
             if (!enrolledStudentIds.Any())
             {
                 session.IsActive = false;
+                session.IsFinalized = true;
                 await context.SaveChangesAsync();
                 _logger.LogInformation($"Session {session.Id} finalized (no enrolled students).");
                 return;
@@ -111,6 +112,16 @@ namespace UniversiteYoklamaAPI.Services
             var missingStudentIds = enrolledStudentIds
                 .Except(existingRecordStudentIds)
                 .ToList();
+
+            var pendingRecords = await context.AttendanceRecords
+                .Where(ar => ar.SessionId == session.Id && ar.Status == AttendanceStatus.Pending)
+                .ToListAsync();
+
+            foreach (var pendingRecord in pendingRecords)
+            {
+                pendingRecord.Status = AttendanceStatus.PresentInvalidLocation;
+                pendingRecord.IsPresent = false;
+            }
 
             var newRecordsCount = 0;
 

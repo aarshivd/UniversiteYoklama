@@ -478,7 +478,7 @@ export default function QRScannerScreen() {
           colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.55)', 'rgba(0,0,0,0.85)']}
           start={{ x: 0.5, y: 0 }}
           end={{ x: 0.5, y: 1 }}
-          style={styles.bottomBar}
+          style={[styles.bottomBar, { paddingBottom: Platform.OS === 'ios' ? 100 : 80 }]}
         >
           {/* Hint */}
           <View style={styles.hintRow}>

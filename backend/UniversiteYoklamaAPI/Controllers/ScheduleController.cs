@@ -282,8 +282,12 @@ namespace UniversiteYoklamaAPI.Controllers
                         "Geçersiz saat formatı. HH:mm formatında gönderiniz."));
                 }
 
+                var course = await _context.Courses.FirstOrDefaultAsync(c => c.Id == courseId);
+                if (course == null)
+                    return NotFound(ApiResponseDto<ConflictCheckResult>.ErrorResult("Ders bulunamadı."));
+
                 var result = await _scheduleService.CheckSessionTemplateConflictAsync(
-                    courseId, teacherId, classroomId, dayOfWeek, start, end);
+                    courseId, teacherId, classroomId, dayOfWeek, start, end, course.SemesterId);
 
                 return Ok(ApiResponseDto<ConflictCheckResult>.SuccessResult(
                     result, result.HasConflict ? "Çakışma bulundu." : "Çakışma yok."));
@@ -309,10 +313,14 @@ namespace UniversiteYoklamaAPI.Controllers
         {
             try
             {
+                var course = await _context.Courses.FirstOrDefaultAsync(c => c.Id == courseId);
+                if (course == null)
+                    return NotFound(ApiResponseDto<ConflictCheckResult>.ErrorResult("Ders bulunamadı."));
+
                 var startUtc = _timeService.ToUtcTime(startDateTime);
                 var endUtc = _timeService.ToUtcTime(endDateTime);
                 var result = await _scheduleService.CheckSingleSessionConflictAsync(
-                    courseId, teacherId, classroomId, startUtc, endUtc,
+                    courseId, teacherId, classroomId, startUtc, endUtc, course.SemesterId,
                     excludeSingleSessionId, excludeTemplateId);
 
                 return Ok(ApiResponseDto<ConflictCheckResult>.SuccessResult(
